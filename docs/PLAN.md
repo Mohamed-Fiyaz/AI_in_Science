@@ -24,7 +24,6 @@ The final code, documentation and presentation are hard requirements: if any is 
 - **RQ1 (longitudinal):** How have the statistical, linguistic and semantic characteristics of scientific abstracts (CS and biomedicine) changed from 2020 to 2026, and do they converge?
 - **RQ2 (controlled):** How do different degrees of AI assistance (proofreading, rewriting, generation) change these characteristics, and how much do the changes vary across model families?
 - **RQ3 (calibration):** Using the synthetic bounds from RQ2, how much AI presence can be estimated in the real 2023–2026 corpus, and how often does the metric give false positives on pre-ChatGPT text?
-- *(Stretch) RQ4:* Do the same effects appear in peer reviews (e.g. ICLR on OpenReview)?
 
 ## 3. Decisions so far (from supervisor meetings)
 
@@ -35,6 +34,9 @@ The final code, documentation and presentation are hard requirements: if any is 
 | 26.11. 1:1 | **No citation analysis.** |
 | 26.11. 1:1 | WithdrarXiv (withdrawn arXiv papers) is a bonus, for later. |
 | 26.11. 1:1 | Next: pilot corpus (~20 papers), implement the metrics, specify the metrics in more detail (→ `docs/metrics.md`). |
+| 06.12. | **Peer reviews are out of scope.** The project covers papers (abstracts) only. |
+| 06.12. | LLMs for the benchmark: **Claude Sonnet** (Anthropic API) and **Gemini Flash** (Google AI Studio). Two API families; a third local open-weight family is optional. |
+| 06.12. | Milestone deliverable = code + slides + short report. **Pilot results needed by Thu 10.12.** |
 
 Working assumptions (confirm at the next 1:1):
 - English-only, abstracts only, for the longitudinal corpus as well. Full text is out of scope.
@@ -51,21 +53,22 @@ The plan aims to finish about **two weeks before every official deadline**. Holi
 - [x] Repository structure, `pyproject.toml`, `.gitignore`, `CLAUDE.md`
 - [x] Install dependencies into `.venv` and download the spaCy model (pinned in `requirements-lock.txt`)
 - [ ] Get an NCBI API key (free, raises the PubMed limit from 3 to 10 requests/s)
-- [ ] Decide on LLM access for the benchmark (see Open questions)
+- [x] Decide on LLM access: Claude Sonnet + Gemini Flash
+- [ ] Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` into `.env`
 
 **Exit:** `pytest` runs, and `import aiscience` works in the notebook kernel.
 
-### Phase 1: Pilot and intermediate milestone · 07.12.–13.12.
-Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matters more here than the results.
+### Phase 1: Pilot and intermediate milestone · 06.12.–13.12.
+Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
 
 - [ ] **Before the 1:1 on 08.12.:** walk through `docs/metrics.md` and the pilot design with the supervisors. Get answers to the Open questions.
 - [ ] `data/arxiv.py`: fetch abstracts by category and date range through the arXiv API, and record the v1 date and the last-version date
 - [ ] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
 - [ ] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
 - [ ] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
-- [ ] Mini intervention: 3–5 pre-2022 abstracts × 3 conditions × 1 model, to show that the benchmark design works
-- [ ] Notebook `01_pilot.ipynb`: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
-- [ ] Milestone deliverable (code + short report or slides), **ready Sat 12.12.**, submitted by 14.12. 10:00
+- [ ] Mini intervention: 4 pre-2022 abstracts × 3 conditions × 2 models (Claude Sonnet, Gemini Flash), to show that the benchmark design works
+- [ ] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
+- [ ] Draft of milestone slides + short report from the pilot results (Claude drafts, you refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.
 
 **Exit:** one command or notebook takes raw IDs to the metric table and figures. Submitted with more than a day to spare.
@@ -82,7 +85,7 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 ### Phase 3: Controlled AI-intervention benchmark · 24.12.–06.01. (holidays, half speed)
 - [ ] Base set: ~100–150 pre-ChatGPT abstracts (balanced by domain), held out from the longitudinal analysis
 - [ ] Conditions: original (control) · proofread · rewrite · generate from structured research information (title + key findings, not the abstract itself)
-- [ ] 2–3 model families (e.g. one open-weight local model through Ollama + 1–2 API models). Fixed prompts in `configs/`, temperature and seed logged
+- [ ] Model families: Claude Sonnet + Gemini Flash (+ optional local open-weight model through Ollama). Fixed prompts in `configs/`. Sampling parameters stay at provider defaults (Sonnet 5.5 rejects a non-default temperature), so each run logs its parameters and the robustness check re-runs a subset
 - [ ] Every output stores `orig_id, condition, model, model_version, prompt_id, timestamp`
 - [ ] Content-preservation check: semantic similarity to the original, so that rewrite does not drift into new content
 - [ ] Compute all metrics. For each metric: effect size versus control, monotonicity across conditions, variance across models
@@ -107,18 +110,15 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 ### Phase 6: Final deliverables · 10.02.–15.03.
 - [ ] Code cleanup: one reproducible pipeline (`scripts/`), tests pass, pinned dependencies
 - [ ] 4-page documentation: data, metrics, benchmark, results, limitations, how to reproduce
-- [ ] *(Stretch, only if time allows)* peer-review corpus (RQ4) or WithdrarXiv
+- [ ] *(Stretch, only if time allows)* WithdrarXiv
 - [ ] Submit by **15.03.** (two weeks before the 31.03. deadline)
 
 ---
 
 ## 5. Open questions for the supervisors
 
-1. **Peer reviews:** the topic description includes peer review, but the 26.11. scope only covers papers. Keep peer review as a stretch goal, or drop it?
-2. **LLM access:** is there a lab budget or API key, or a GPU cluster (e.g. GWDG)? Which model families do they expect?
-3. **Corpus size:** is ~100 abstracts/domain/year enough, or should the analysis aim for thousands (metadata dumps make that easy)?
-4. **Milestone deliverable format:** code repository only, or also a short written report?
-5. Abstracts only for the **longitudinal** corpus too, or full text eventually?
+1. **Corpus size:** is ~100 abstracts/domain/year enough, or should the analysis aim for thousands (metadata dumps make that easy)?
+2. Abstracts only for the **longitudinal** corpus too, or full text eventually?
 
 ## 6. Risks
 
