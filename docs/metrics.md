@@ -1,0 +1,54 @@
+# Metric Specification (v0)
+
+Every metric is computed **per abstract** and then aggregated per group (year × domain × topic, or condition × model). The same code runs on the longitudinal corpus and on the controlled benchmark, so the two can be compared directly.
+
+Columns: what it measures · how it is computed · expected direction under AI assistance (hypothesis, to be tested in Phase 3) · caveats.
+
+## 1. Statistical (lexical distribution)
+
+| Metric | Computation | Expected under AI | Caveats |
+|---|---|---|---|
+| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). Keep a frozen list and also derive a data-driven list from the benchmark |
+| **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it in Phase 4, not in the pilot |
+| **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
+| **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
+| **Perplexity** *(optional)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
+
+## 2. Linguistic (syntax, style, readability)
+
+| Metric | Computation | Expected under AI | Caveats |
+|---|---|---|---|
+| **Sentence length** | Mean and std of tokens per sentence (spaCy sentence splitter) | Mean ↑, std ↓ (more uniform, less "bursty") | Scientific abbreviations break sentence splitting. Check on samples |
+| **Readability** | Flesch Reading Ease, Flesch–Kincaid Grade, Gunning Fog (`textstat`) | Grade ↑ / Ease ↓ | Formulae are rough for technical text. Report them, but give them less weight |
+| **POS profile** | Proportions of NOUN, VERB, ADJ, ADV, ADP; noun/verb ratio | ADJ/ADV ↑, more nominal style | Normalise by token count |
+| **Nominalisation rate** | Share of nouns with suffixes *-tion, -ment, -ness, -ity, -ance* | ↑ | Suffix heuristic. Validate on a sample |
+| **Passive voice rate** | Share of sentences with `nsubjpass` / `auxpass` dependencies | ↓ (LLMs prefer active voice, per Reinhart et al. 2025) | Field conventions differ: biomed uses more passive voice. Compare within domain |
+| **Syntactic depth** | Mean maximum dependency-tree depth per sentence | ↑ | |
+| **Hedges / boosters** | Rate of hedging (*may, might, suggest*) and boosting (*clearly, significantly, crucial*) words per 1k tokens | Boosters ↑ | Lexicon-based. Cite the lexicon used |
+
+## 3. Semantic (embedding space)
+
+Embedding model: `allenai/specter2_base` (trained on scientific text) or `all-MiniLM-L6-v2` (fast baseline). Pick one in the pilot and keep it fixed.
+
+| Metric | Computation | Expected under AI | Caveats |
+|---|---|---|---|
+| **Content preservation** *(benchmark only)* | Cosine similarity of the intervention output to the original abstract | proofread > rewrite > generate | Sanity check that the conditions differ as intended |
+| **Within-topic dispersion** | Mean pairwise cosine distance among abstracts of the same topic and year | ↓ over time = **convergence** | Sensitive to sample size. Subsample to equal *n* per cell |
+| **Distance to human centroid** | Cosine distance to the 2020 same-topic centroid | ↑ after 2023 | Topic drift is a confound. Use the topic-stratified sample |
+| **Projection on the AI direction** | Project the embedding onto (AI-condition centroid − human centroid), learned on the benchmark | ↑ after 2023 | Learn on the benchmark, apply to the longitudinal corpus, and never mix the two sets |
+
+## 4. Composite AI-presence score and calibration (Phase 4)
+
+1. **Select** the metrics that respond monotonically to intervention strength and are stable across model families (Phase 3 results).
+2. **Standardise** each metric against the pre-2022 human distribution (z-scores).
+3. **Combine** with a simple, interpretable model: a logistic regression or linear discriminant between `original` and AI conditions on the benchmark. Report the coefficients, because a black-box detector is what the kick-off criticised.
+4. **Calibrate:**
+   - *False-positive rate:* the share of held-out pre-2022 human abstracts that score above the threshold.
+   - *Synthetic bounds:* the score distribution under `proofread` (lower bound of detectable AI presence) and under `generate` (upper bound).
+5. **Estimate prevalence** per year and domain. Either (a) take the mean score's position between the human and AI bounds, or (b) use a distributional mixture estimate in the style of Liang et al. (2024): fit α in `P_year = (1−α)·P_human + α·P_AI` by maximum likelihood. Option (b) is more principled. Do (a) first.
+
+## 5. Reporting conventions
+
+- Bootstrap 95% confidence intervals for every group mean.
+- Effect sizes (Cohen's d or Cliff's δ), not only p-values. Correct for multiple metrics (Holm).
+- Every figure states *n* per group.

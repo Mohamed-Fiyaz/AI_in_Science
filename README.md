@@ -1,0 +1,43 @@
+# AI in Science
+
+Characterizing the use, influence and impact of AI in scientific writing.
+Seminar project NLP66, *Selected Topics in Data Science & MIR*, GippLab, University of Göttingen (WiSe 2026/27).
+
+## Research questions
+
+1. **Longitudinal:** How have the statistical, linguistic and semantic characteristics of scientific abstracts changed from 2020 to 2026, and do they converge?
+2. **Controlled:** How do proofreading, rewriting and generation by different LLM families change these characteristics?
+3. **Calibration:** Using these controlled bounds, how much AI presence can be estimated in recent abstracts, and at what false-positive rate?
+
+## Approach
+
+- **Corpus:** English abstracts from arXiv (Computer Science) and PubMed (biomedicine), 2020–2026, topic-stratified per year.
+- **Controlled benchmark:** pre-ChatGPT abstracts processed by several LLMs under three conditions (proofread, rewrite, generate). The original stays as the control.
+- **Metrics:** statistical (marker words, lexical diversity, distributional divergence), linguistic (sentence structure, readability, POS, passive voice) and semantic (embedding dispersion, convergence). Specification: [`docs/metrics.md`](docs/metrics.md).
+
+Plan and timeline: [`docs/PLAN.md`](docs/PLAN.md).
+
+## Setup
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev]"
+python -m spacy download en_core_web_sm
+pytest
+```
+
+Credentials (for example an NCBI API key) go into a local `.env` file, which is never committed.
+
+## Layout
+
+```
+configs/        experiment configs (sampling, prompts, models)
+data/           raw / interim / processed data (git-ignored, only README is tracked)
+docs/           plan and metric specification
+notebooks/      exploration and figures
+reports/        figures and tables for presentations and the final report
+scripts/        command-line entry points for the pipeline
+src/aiscience/  package: data collection, metrics, intervention, analysis
+tests/          unit tests
+```

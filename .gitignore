@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+
+# macOS
+.DS_Store
+# Data and outputs (reproducible from manifests and scripts)
+data/*
+!data/README.md
+*.parquet
+
+# Course material (not ours to redistribute)
+prereq/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
