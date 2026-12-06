@@ -35,7 +35,7 @@ The final code, documentation and presentation are hard requirements: if any is 
 | 26.11. 1:1 | WithdrarXiv (withdrawn arXiv papers) is a bonus, for later. |
 | 26.11. 1:1 | Next: pilot corpus (~20 papers), implement the metrics, specify the metrics in more detail (→ `docs/metrics.md`). |
 | 06.12. | **Peer reviews are out of scope.** The project covers papers (abstracts) only. |
-| 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Llama on Groq) is optional on the same free key. |
+| 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Qwen 3.8 27B on Groq) is optional on the same free key. |
 | 06.12. | Milestone deliverable = code + slides + short report. **Pilot results needed by Thu 10.12.** |
 
 Working assumptions (confirm at the next 1:1):
@@ -85,7 +85,7 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 ### Phase 3: Controlled AI-intervention benchmark · 24.12.–06.01. (holidays, half speed)
 - [ ] Base set: ~100–150 pre-ChatGPT abstracts (balanced by domain), held out from the longitudinal analysis
 - [ ] Conditions: original (control) · proofread · rewrite · generate from structured research information (title + key findings, not the abstract itself)
-- [ ] Model families: Gemini Flash + gpt-oss-120b (+ optional Llama 3.3 70B), all on free tiers. Fixed prompts in `configs/`. Sampling parameters stay at provider defaults; each run logs the served model version, and the robustness check re-runs a subset. Free-tier limits: ~1,000 requests/day/model on Groq, fewer on Gemini, so the ~600 requests per model span 1–2 days
+- [ ] Model families: Gemini Flash + gpt-oss-120b (+ optional Qwen 3.8 27B), all on free tiers. Fixed prompts in `configs/`. Sampling parameters stay at provider defaults; each run logs the served model version, and the robustness check re-runs a subset. Free-tier limits: ~1,000 requests/day/model on Groq, fewer on Gemini, so the ~600 requests per model span 1–2 days
 - [ ] Every output stores `orig_id, condition, model, model_version, prompt_id, timestamp`
 - [ ] Content-preservation check: semantic similarity to the original, so that rewrite does not drift into new content
 - [ ] Compute all metrics. For each metric: effect size versus control, monotonicity across conditions, variance across models

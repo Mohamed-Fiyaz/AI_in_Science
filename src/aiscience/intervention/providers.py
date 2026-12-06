@@ -11,7 +11,10 @@ mislabel the benchmark data. Failures are recorded and retried on the next run.
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
+
+_THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
 
 @lru_cache(maxsize=1)
@@ -39,7 +42,8 @@ def call_groq(model: str, system: str, prompt: str, effort: str | None = None) -
     )
     choice = resp.choices[0]
     return {
-        "text": (choice.message.content or "").strip(),
+        # Some reasoning models (e.g. Qwen) inline their reasoning in <think> tags.
+        "text": _THINK_RE.sub("", choice.message.content or "").strip(),
         "model_version": resp.model,
         "stop_reason": choice.finish_reason,
         "input_tokens": resp.usage.prompt_tokens if resp.usage else None,

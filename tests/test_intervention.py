@@ -64,3 +64,9 @@ def test_failed_calls_are_retried(tmp_path):
         log=lambda _: None,
     )  # fmt: skip
     assert len(df) == 3 * len(cfg["models"])
+
+
+def test_groq_strips_inline_reasoning():
+    from aiscience.intervention.providers import _THINK_RE
+
+    assert _THINK_RE.sub("", "<think>plan\nsteps</think>\nThe abstract.").strip() == "The abstract."

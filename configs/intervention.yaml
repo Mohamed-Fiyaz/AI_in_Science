@@ -11,9 +11,10 @@ models:
     model: openai/gpt-oss-120b     # OpenAI's open-weight model family
     effort: low                    # reasoning_effort; editing needs little reasoning
     min_interval_s: 3
-  # Optional third family on the same free key (uncomment after checking the ID exists):
+  # Optional third family on the same free key (Alibaba Qwen). Confirmed in the
+  # Groq model list on 06.12.2026; Llama 3.3 70B is no longer offered there.
   # - provider: groq
-  #   model: llama-3.3-70b-versatile   # Meta Llama family
+  #   model: qwen/qwen3.8-27b
   #   min_interval_s: 3
   # Google AI Studio. Verify the current Flash ID with:
   #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
