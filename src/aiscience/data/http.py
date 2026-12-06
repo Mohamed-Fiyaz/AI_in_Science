@@ -19,6 +19,17 @@ RAW_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 _last_call: dict[str, float] = {}
 
 
+def _backoff(resp: requests.Response, min_interval: float, attempt: int) -> float:
+    """Seconds to wait before retrying: the server's Retry-After if given, else
+    exponential. 429 (too many requests) waits longer, at least 30 s, because
+    arXiv answers sustained crawling with 429s that clear only after a pause."""
+    retry_after = resp.headers.get("Retry-After", "")
+    if retry_after.isdigit():
+        return float(retry_after)
+    wait = min_interval * 2 ** (attempt + 1)
+    return max(wait, 30.0 * (attempt + 1)) if resp.status_code == 429 else wait
+
+
 def cached_get(
     url: str,
     params: dict,
@@ -26,7 +37,7 @@ def cached_get(
     min_interval: float,
     cache_dir: Path = RAW_DIR,
     timeout: float = 60.0,
-    retries: int = 3,
+    retries: int = 5,
     extra_params: dict | None = None,
 ) -> str:
     """Return the response body for ``url?params``, from cache if available.
@@ -57,7 +68,7 @@ def cached_get(
         if resp.status_code == 200:
             break
         if resp.status_code in (429, 500, 502, 503) and attempt < retries - 1:
-            time.sleep(min_interval * 2 ** (attempt + 1))
+            time.sleep(_backoff(resp, min_interval, attempt))
             continue
         resp.raise_for_status()
 
