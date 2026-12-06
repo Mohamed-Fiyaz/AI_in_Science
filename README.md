@@ -27,7 +27,14 @@ python -m spacy download en_core_web_sm
 pytest
 ```
 
-Credentials go into a local `.env` file, which is never committed (see `.env.example`).
+Credentials go into a local `.env` file in the project root, which is git-ignored and never committed:
+
+```bash
+GROQ_API_KEY=...      # free, console.groq.com (gpt-oss-120b, Qwen)
+GEMINI_API_KEY=...    # free, aistudio.google.com (Gemini Flash)
+NCBI_API_KEY=         # optional: PubMed rate limit 3 -> 10 requests/s
+NCBI_EMAIL=           # optional: contact address NCBI asks automated clients for
+```
 
 ## Running the pilot
 

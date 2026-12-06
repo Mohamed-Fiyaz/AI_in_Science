@@ -28,7 +28,7 @@ flowchart LR
     report --> summary[reports/pilot_summary.md]
 ```
 
-Reproduce the whole pilot (needs `.env` with the free `GROQ_API_KEY` and `GEMINI_API_KEY`; see `.env.example`):
+Reproduce the whole pilot (needs `.env` with the free `GROQ_API_KEY` and `GEMINI_API_KEY`; see the README's Setup section):
 
 ```bash
 .venv/bin/python scripts/build_corpus.py configs/pilot.yaml    # sample 56 papers (2020–2026)
