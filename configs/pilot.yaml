@@ -1,12 +1,12 @@
-# Pilot corpus (docs/PLAN.md, Phase 1): 20 abstracts to test the pipeline end to end.
-# 2020 = pre-ChatGPT human baseline, 2025 = post-ChatGPT.
+# Pilot corpus (docs/PLAN.md, Phase 1): a small sample for every year to test the
+# pipeline end to end and see first trends. 2020-2022 = pre-ChatGPT human baseline.
 seed: 2026
-years: [2020, 2025]
+years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
 arxiv:          # primary category -> abstracts per year
-  cs.CL: 3
+  cs.CL: 2
   cs.LG: 2
 pubmed:         # MeSH term -> abstracts per year
-  Neoplasms: 3
+  Neoplasms: 2
   Cardiovascular Diseases: 2
 filters:
   min_words: 100

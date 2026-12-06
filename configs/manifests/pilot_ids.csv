@@ -1,21 +1,57 @@
 id,source,domain,category,year
 arxiv:2012.02223,arxiv,cs,cs.CL,2020
 arxiv:2005.03993,arxiv,cs,cs.CL,2020
-arxiv:2005.01229,arxiv,cs,cs.CL,2020
 arxiv:2012.14043,arxiv,cs,cs.LG,2020
 arxiv:2006.10343,arxiv,cs,cs.LG,2020
 pubmed:33045017,pubmed,biomed,Neoplasms,2020
 pubmed:31979409,pubmed,biomed,Neoplasms,2020
-pubmed:34128918,pubmed,biomed,Neoplasms,2020
 pubmed:32342182,pubmed,biomed,Cardiovascular Diseases,2020
 pubmed:33124558,pubmed,biomed,Cardiovascular Diseases,2020
+arxiv:2105.01995,arxiv,cs,cs.CL,2021
+arxiv:2111.02188,arxiv,cs,cs.CL,2021
+arxiv:2103.06386,arxiv,cs,cs.LG,2021
+arxiv:2101.00909,arxiv,cs,cs.LG,2021
+pubmed:34739189,pubmed,biomed,Neoplasms,2021
+pubmed:34757443,pubmed,biomed,Neoplasms,2021
+pubmed:34762204,pubmed,biomed,Cardiovascular Diseases,2021
+pubmed:33895962,pubmed,biomed,Cardiovascular Diseases,2021
+arxiv:2211.13050,arxiv,cs,cs.CL,2022
+arxiv:2201.09997,arxiv,cs,cs.CL,2022
+arxiv:2205.14271,arxiv,cs,cs.LG,2022
+arxiv:2204.07009,arxiv,cs,cs.LG,2022
+pubmed:36245043,pubmed,biomed,Neoplasms,2022
+pubmed:36566982,pubmed,biomed,Neoplasms,2022
+pubmed:35561100,pubmed,biomed,Cardiovascular Diseases,2022
+pubmed:32770252,pubmed,biomed,Cardiovascular Diseases,2022
+arxiv:2312.13382,arxiv,cs,cs.CL,2023
+arxiv:2303.17651,arxiv,cs,cs.CL,2023
+arxiv:2312.08057,arxiv,cs,cs.LG,2023
+arxiv:2307.07489,arxiv,cs,cs.LG,2023
+pubmed:36588499,pubmed,biomed,Neoplasms,2023
+pubmed:38048856,pubmed,biomed,Neoplasms,2023
+pubmed:36933552,pubmed,biomed,Cardiovascular Diseases,2023
+pubmed:37467176,pubmed,biomed,Cardiovascular Diseases,2023
+arxiv:2409.13708,arxiv,cs,cs.CL,2024
+arxiv:2401.17716,arxiv,cs,cs.CL,2024
+arxiv:2406.11919,arxiv,cs,cs.LG,2024
+arxiv:2401.00622,arxiv,cs,cs.LG,2024
+pubmed:38462120,pubmed,biomed,Neoplasms,2024
+pubmed:38529390,pubmed,biomed,Neoplasms,2024
+pubmed:39384702,pubmed,biomed,Cardiovascular Diseases,2024
+pubmed:38909919,pubmed,biomed,Cardiovascular Diseases,2024
 arxiv:2503.07078,arxiv,cs,cs.CL,2025
 arxiv:2504.07794,arxiv,cs,cs.CL,2025
-arxiv:2512.23430,arxiv,cs,cs.CL,2025
 arxiv:2507.03300,arxiv,cs,cs.LG,2025
 arxiv:2510.11501,arxiv,cs,cs.LG,2025
 pubmed:40133236,pubmed,biomed,Neoplasms,2025
 pubmed:39979690,pubmed,biomed,Neoplasms,2025
-pubmed:41238218,pubmed,biomed,Neoplasms,2025
 pubmed:39819278,pubmed,biomed,Cardiovascular Diseases,2025
 pubmed:41140550,pubmed,biomed,Cardiovascular Diseases,2025
+arxiv:2606.04109,arxiv,cs,cs.CL,2026
+arxiv:2610.19741,arxiv,cs,cs.CL,2026
+arxiv:2608.23344,arxiv,cs,cs.LG,2026
+arxiv:2603.02202,arxiv,cs,cs.LG,2026
+pubmed:42472986,pubmed,biomed,Neoplasms,2026
+pubmed:42309483,pubmed,biomed,Neoplasms,2026
+pubmed:42176725,pubmed,biomed,Cardiovascular Diseases,2026
+pubmed:43012790,pubmed,biomed,Cardiovascular Diseases,2026

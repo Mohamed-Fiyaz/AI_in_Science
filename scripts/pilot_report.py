@@ -20,6 +20,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from aiscience.analysis.stats import cliffs_delta  # noqa: E402
+from aiscience.data.schema import CHATGPT_RELEASE  # noqa: E402
 from aiscience.intervention.runner import CONDITIONS, load_outputs  # noqa: E402
 from aiscience.metrics import semantic, text_features  # noqa: E402
 
@@ -36,8 +37,8 @@ KEY_METRICS = {
 }
 DOMAIN_LABEL = {"cs": "CS (arXiv)", "biomed": "Biomed (PubMed)"}
 
-# Validated categorical slots 1-2 (dataviz reference palette, light mode).
-BLUE, ORANGE = "#257de0", "#f47230"
+# Validated categorical slots 1-3 (dataviz reference palette, light mode).
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 INK, INK_2, GRID = "#191919", "#666666", "#e5e5e5"
 
 
@@ -59,33 +60,43 @@ def strip(ax, groups: list[np.ndarray], positions: list[float], color: str, rng)
         ax.scatter(pos + jitter, vals, s=42, color=color, edgecolor="white", linewidth=1.5,
                    zorder=3)  # fmt: skip
         if len(vals):
-            ax.hlines(vals.mean(), pos - 0.14, pos + 0.14, color=INK, linewidth=2, zorder=4)
+            ax.hlines(vals.mean(), pos - 0.1, pos + 0.1, color=INK, linewidth=2, zorder=4)
 
 
 def fig_longitudinal(orig: pd.DataFrame, out: Path) -> None:
+    """Trajectory per metric: yearly mean per domain (line) over individual abstracts (dots)."""
     rng = np.random.default_rng(0)
-    domains = ["cs", "biomed"]
     years = sorted(orig["year"].unique())
-    fig, axes = plt.subplots(2, 3, figsize=(11, 6.2))
+    colors = {"cs": BLUE, "biomed": ORANGE}
+    offsets = {"cs": -0.12, "biomed": 0.12}
+    fig, axes = plt.subplots(2, 3, figsize=(12, 6.6))
     for ax, (metric, label) in zip(axes.flat, KEY_METRICS.items(), strict=True):
-        for k, (year, color) in enumerate(zip(years, (BLUE, ORANGE), strict=False)):
-            groups = [
-                orig.loc[(orig.domain == d) & (orig.year == year), metric].to_numpy(float)
-                for d in domains
-            ]
-            strip(ax, groups, [i + (k - 0.5) * 0.36 for i in range(len(domains))], color, rng)
-        ax.set_xticks(range(len(domains)), [DOMAIN_LABEL[d] for d in domains])
+        ax.axvline(2022.9, color=INK_2, linewidth=1, linestyle="--", zorder=1)
+        for dom, color in colors.items():
+            sub = orig[orig.domain == dom]
+            x = sub["year"].to_numpy(float) + offsets[dom] + rng.uniform(-0.05, 0.05, len(sub))
+            ax.scatter(x, sub[metric], s=16, color=color, alpha=0.35, linewidth=0, zorder=2)
+            means = sub.groupby("year")[metric].mean().reindex(years)
+            ax.plot(np.array(years) + offsets[dom], means.to_numpy(), color=color, linewidth=2,
+                    marker="o", markersize=6, markeredgecolor="white", markeredgewidth=1.5,
+                    zorder=3)  # fmt: skip
+        ax.set_xticks(years, [str(y) if y % 2 == 0 else "" for y in years])
         ax.set_title(label, fontsize=10, color=INK, loc="left")
         style_axes(ax)
+    axes.flat[0].annotate("ChatGPT", xy=(2022.9, 1), xycoords=("data", "axes fraction"),
+                          xytext=(3, -2), textcoords="offset points", fontsize=8, color=INK_2,
+                          va="top")  # fmt: skip
     handles = [
-        plt.Line2D([], [], marker="o", linestyle="", color=c, markersize=7, label=str(y))
-        for y, c in zip(years, (BLUE, ORANGE), strict=False)
+        plt.Line2D([], [], color=c, linewidth=2, marker="o", markersize=6, label=DOMAIN_LABEL[d])
+        for d, c in colors.items()
     ]
-    handles.append(plt.Line2D([], [], color=INK, linewidth=2, label="group mean"))
+    handles.append(plt.Line2D([], [], marker="o", linestyle="", color=INK_2, alpha=0.35,
+                              markersize=4, label="single abstract"))  # fmt: skip
     fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=9)
     n = orig.groupby(["domain", "year"]).size().min()
     fig.suptitle(
-        f"Pilot: 2020 vs 2025 abstracts (n = {n} per domain and year)",
+        f"Pilot: abstracts {years[0]}–{years[-1]}, yearly mean per domain (n = {n} per domain "
+        "and year)",
         x=0.01, ha="left", fontsize=12, color=INK,
     )  # fmt: skip
     fig.tight_layout(rect=(0, 0, 1, 0.95))
@@ -99,11 +110,12 @@ def fig_semantic(orig: pd.DataFrame, emb: np.ndarray, out: Path) -> None:
     xy = centered @ vt[:2].T
     fig, ax = plt.subplots(figsize=(6.2, 4.6))
     markers = {"cs": "o", "biomed": "^"}
-    for year, color in zip(sorted(orig["year"].unique()), (BLUE, ORANGE), strict=False):
+    post = orig["post_chatgpt"].to_numpy()
+    for is_post, color, name in ((False, BLUE, "pre-ChatGPT"), (True, ORANGE, "post-ChatGPT")):
         for dom, mk in markers.items():
-            m = ((orig.year == year) & (orig.domain == dom)).to_numpy()
-            ax.scatter(xy[m, 0], xy[m, 1], s=55, marker=mk, color=color, edgecolor="white",
-                       linewidth=1.5, label=f"{year} · {DOMAIN_LABEL[dom]}")  # fmt: skip
+            m = (post == is_post) & (orig.domain == dom).to_numpy()
+            ax.scatter(xy[m, 0], xy[m, 1], s=40, marker=mk, color=color, edgecolor="white",
+                       linewidth=1.2, label=f"{name} · {DOMAIN_LABEL[dom]}")  # fmt: skip
     style_axes(ax)
     ax.xaxis.grid(True, color=GRID, linewidth=0.8)
     ax.set_xlabel("PC 1", color=INK_2, fontsize=9)
@@ -120,7 +132,7 @@ def fig_intervention(delta: pd.DataFrame, models: list[str], out: Path) -> None:
     rng = np.random.default_rng(0)
     conds = [c for c in CONDITIONS if c in set(delta.condition)]
     fig, axes = plt.subplots(2, 3, figsize=(11, 6.2))
-    colors = dict(zip(models, (BLUE, ORANGE), strict=False))
+    colors = dict(zip(models, (BLUE, ORANGE, AQUA), strict=False))
     for ax, (metric, label) in zip(axes.flat, KEY_METRICS.items(), strict=True):
         ax.axhline(0, color=INK_2, linewidth=1)
         for k, model in enumerate(models):
@@ -128,7 +140,7 @@ def fig_intervention(delta: pd.DataFrame, models: list[str], out: Path) -> None:
                 delta.loc[(delta.condition == c) & (delta.model == model), metric].to_numpy(float)
                 for c in conds
             ]
-            offset = (k - (len(models) - 1) / 2) * 0.32
+            offset = (k - (len(models) - 1) / 2) * 0.27
             strip(ax, groups, [i + offset for i in range(len(conds))], colors[model], rng)
         ax.set_xticks(range(len(conds)), conds)
         ax.set_title(f"Δ {label}", fontsize=10, color=INK, loc="left")
@@ -137,10 +149,15 @@ def fig_intervention(delta: pd.DataFrame, models: list[str], out: Path) -> None:
         plt.Line2D([], [], marker="o", linestyle="", color=colors[m], markersize=7, label=m)
         for m in models
     ]
-    fig.legend(handles=handles, loc="upper right", ncol=2, frameon=False, fontsize=9)
-    n = delta.orig_id.nunique()
+    fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=9)
+    per_model = delta.groupby("model").orig_id.nunique()
+    n = (
+        f"{per_model.min()}–{per_model.max()}"
+        if per_model.min() != per_model.max()
+        else per_model.min()
+    )
     fig.suptitle(
-        f"Change vs. the original human abstract, by AI condition (n = {n} abstracts)",
+        f"Change vs. original abstract (n = {n} per model)",
         x=0.01, ha="left", fontsize=12, color=INK,
     )  # fmt: skip
     fig.tight_layout(rect=(0, 0, 1, 0.95))
@@ -151,14 +168,14 @@ def fig_intervention(delta: pd.DataFrame, models: list[str], out: Path) -> None:
 def fig_preservation(sim: pd.DataFrame, models: list[str], out: Path) -> None:
     rng = np.random.default_rng(0)
     conds = [c for c in CONDITIONS if c in set(sim.condition)]
-    colors = dict(zip(models, (BLUE, ORANGE), strict=False))
+    colors = dict(zip(models, (BLUE, ORANGE, AQUA), strict=False))
     fig, ax = plt.subplots(figsize=(6.2, 4.2))
     for k, model in enumerate(models):
         groups = [
             sim.loc[(sim.condition == c) & (sim.model == model), "similarity"].to_numpy(float)
             for c in conds
         ]
-        offset = (k - (len(models) - 1) / 2) * 0.32
+        offset = (k - (len(models) - 1) / 2) * 0.27
         strip(ax, groups, [i + offset for i in range(len(conds))], colors[model], rng)
     ax.set_xticks(range(len(conds)), conds)
     ax.set_ylim(min(0.5, sim.similarity.min() - 0.05), 1.01)
@@ -192,10 +209,15 @@ def main() -> None:
     name = args.corpus
 
     corpus = pd.read_parquet(ROOT / "data" / "processed" / f"{name}_corpus.parquet")
+    corpus["post_chatgpt"] = corpus["v1_date"] >= pd.Timestamp(CHATGPT_RELEASE)
     orig = corpus.assign(condition="original", model="human", orig_id=corpus["id"])
 
     jsonl = ROOT / "data" / "interim" / "intervention" / f"{name}.jsonl"
     outputs = load_outputs(jsonl) if jsonl.exists() else pd.DataFrame()
+    if len(outputs):
+        outputs = outputs[
+            outputs["orig_id"].isin(corpus["id"])
+        ]  # outputs of the current corpus only
     if len(outputs):
         meta = corpus.set_index("id")[["domain", "year"]]
         outputs = outputs.join(meta, on="orig_id").rename(columns={"text": "abstract"})
@@ -209,6 +231,9 @@ def main() -> None:
         )
 
     cols = ["id", "orig_id", "domain", "year", "condition", "model", "abstract"]
+    if len(outputs):
+        outputs["post_chatgpt"] = False  # all base abstracts are pre-ChatGPT
+    cols.append("post_chatgpt")
     texts = pd.concat([orig[cols], outputs[cols]] if len(outputs) else [orig[cols]],
                       ignore_index=True)  # fmt: skip
     print(f"computing metrics for {len(texts)} texts ...")
@@ -230,15 +255,23 @@ def main() -> None:
            ""]  # fmt: skip
 
     rows = []
-    y0, y1 = sorted(o.year.unique())[:2]
     for dom in ("cs", "biomed"):
         for metric in KEY_METRICS:
-            a = o.loc[(o.domain == dom) & (o.year == y1), metric]
-            b = o.loc[(o.domain == dom) & (o.year == y0), metric]
-            rows.append({"domain": dom, "metric": metric, f"mean {y0}": b.mean(),
-                         f"mean {y1}": a.mean(), "Cliff's δ": cliffs_delta(a, b)})  # fmt: skip
-    md += [f"## {y0} vs {y1} (Cliff's δ > 0: higher in {y1})", "",
-           md_table(pd.DataFrame(rows)), ""]  # fmt: skip
+            sub = o[o.domain == dom]
+            pre, post = sub.loc[~sub.post_chatgpt, metric], sub.loc[sub.post_chatgpt, metric]
+            rows.append(
+                {
+                    "domain": dom,
+                    "metric": metric,
+                    "mean pre": pre.mean(),
+                    "mean post": post.mean(),
+                    "Cliff's δ": cliffs_delta(post, pre),
+                }
+            )
+    md += ["## Pre- vs. post-ChatGPT (first version before / after 30.11.2022; "
+           "Cliff's δ > 0: higher after)", "", md_table(pd.DataFrame(rows)), ""]  # fmt: skip
+    yearly = o.groupby(["domain", "year"])[list(KEY_METRICS)].mean().reset_index()
+    md += ["## Yearly means", "", md_table(yearly), ""]
 
     disp = []
     for (dom, year), idx in o.groupby(["domain", "year"]).groups.items():

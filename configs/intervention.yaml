@@ -11,17 +11,19 @@ models:
     model: openai/gpt-oss-120b     # OpenAI's open-weight model family
     effort: low                    # reasoning_effort; editing needs little reasoning
     min_interval_s: 3
-  # Optional third family on the same free key (Alibaba Qwen). Confirmed in the
-  # Groq model list on 06.12.2026; Llama 3.3 70B is no longer offered there.
-  # - provider: groq
-  #   model: qwen/qwen3.8-27b
-  #   min_interval_s: 3
+  # Second family on the same free key (Alibaba Qwen; confirmed in the Groq model
+  # list on 06.12.2026). Reasoning off: editing tasks don't need it.
+  - provider: groq
+    model: qwen/qwen3.8-27b
+    effort: none
+    min_interval_s: 3
   # Google AI Studio. Verify the current Flash ID with:
   #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
   # Pinned to a version (no -latest alias on AI Studio). The served version is logged per output.
   - provider: google
     model: gemini-3.5-flash         # pinned version; see --list-gemini-models
-    min_interval_s: 7              # free tier allows ~10 requests/minute
+    min_interval_s: 7              # free tier: ~10 requests/minute and only 20 requests/DAY,
+                                   # so Gemini can cover the pilot but not the full benchmark
 
 system: >-
   You are assisting an academic author with their manuscript.

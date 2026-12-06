@@ -35,7 +35,7 @@ The final code, documentation and presentation are hard requirements: if any is 
 | 26.11. 1:1 | WithdrarXiv (withdrawn arXiv papers) is a bonus, for later. |
 | 26.11. 1:1 | Next: pilot corpus (~20 papers), implement the metrics, specify the metrics in more detail (→ `docs/metrics.md`). |
 | 06.12. | **Peer reviews are out of scope.** The project covers papers (abstracts) only. |
-| 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Qwen 3.8 27B on Groq) is optional on the same free key. |
+| 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Qwen 3.8 27B on Groq) runs on the same free key. Gemini's free tier allows only **20 requests/day per model**, so Gemini covers the pilot and a subset, not the full benchmark. |
 | 06.12. | Milestone deliverable = code + slides + short report. **Pilot results needed by Thu 10.12.** |
 
 Working assumptions (confirm at the next 1:1):
@@ -59,15 +59,15 @@ The plan aims to finish about **two weeks before every official deadline**. Holi
 **Exit:** `pytest` runs, and `import aiscience` works in the notebook kernel.
 
 ### Phase 1: Pilot and intermediate milestone · 06.12.–13.12.
-Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
+Goal: a small pipeline that runs end to end on 56 abstracts (every year 2020–2026). The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
 
 - [ ] **Before the 1:1 on 08.12.:** walk through `docs/metrics.md` and the pilot design with the supervisors. Get answers to the Open questions.
 - [x] `data/arxiv.py`: fetch abstracts by category and date range through the arXiv API, and record the v1 date and the last-version date
 - [x] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
-- [x] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
+- [x] Pilot corpus: 4 CS + 4 biomed abstracts for each year 2020–2026 (56 total; extended from 2020/2025 only on 06.12.). Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
 - [x] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
-- [x] Mini intervention (06.12., 24 outputs, 0 failures; AI Studio served `gemini-3.6-flash` for a `gemini-3.5-flash` request, so the served version is what gets reported): 4 pre-2022 abstracts × 3 conditions × 2 models (gpt-oss-120b on Groq, Gemini Flash), to show that the benchmark design works
-- [x] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
+- [x] Mini intervention (06.12.): 4–5 pre-ChatGPT abstracts × 3 conditions × 3 models (gpt-oss-120b and Qwen 3.8 27B on Groq, Gemini Flash), to show that the benchmark design works. Gemini is 2 outputs short (free-tier daily quota); a re-run tomorrow fills them in. AI Studio served `gemini-3.6-flash` for a `gemini-3.5-flash` request, so the served version is what gets reported
+- [x] Pilot report script: feature table, yearly trajectories and pre- vs. post-ChatGPT comparison, original-vs-intervention comparison, 3–4 figures
 - [ ] Draft of milestone slides + short report from the pilot results (first draft, then refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.
 
@@ -118,14 +118,15 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 ## 5. Open questions for the supervisors
 
 1. **Corpus size:** is ~100 abstracts/domain/year enough, or should the analysis aim for thousands (metadata dumps make that easy)?
-2. Abstracts only for the **longitudinal** corpus too, or full text eventually?
+2. Abstracts only for the **longitudinal** corpus too, or full text eventually? Feasible option: one section (e.g. the introduction) from open-access full text (PMC OA subset; arXiv LaTeX sources), with the benchmark kept on abstracts.
+3. Gemini's free tier is 20 requests/day: is Gemini on a subset enough, with gpt-oss and Qwen (Groq) carrying the full benchmark?
 
 ## 6. Risks
 
 | Risk | Mitigation |
 |---|---|
 | API rate limits / slow fetching | Cache every raw response under `data/raw/`; use bulk metadata dumps (Kaggle arXiv snapshot, PubMed baseline) if APIs are too slow |
-| LLM cost | Abstracts are short; ~150 abstracts × 3 conditions × 3 models ≈ 1,350 calls. Use local open-weight models for one family |
+| LLM free-tier limits | Abstracts are short; ~150 abstracts × 3 conditions ≈ 600 requests per model (generate = 2). Groq handles that in a day; Gemini (20/day) only on a subset or spread over weeks |
 | "AI-like" vocabulary also comes from natural language drift | Compare against the pre-2022 trend extrapolation, not only the raw 2020 level |
 | Metric confounded by abstract length or topic | Length-robust measures (MATTR/MTLD), topic stratification, per-topic comparisons |
 | Scope creep | Analysis freeze after Phase 4; stretch goals only after Phase 6 core is done |
