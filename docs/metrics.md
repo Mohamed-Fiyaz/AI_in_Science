@@ -54,3 +54,8 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 - Bootstrap 95% confidence intervals for every group mean.
 - Effect sizes (Cohen's d or Cliff's δ), not only p-values. Correct for multiple metrics (Holm).
 - Every figure states *n* per group.
+
+## 6. Pilot observations (10.12.)
+
+- **Marker words carry topic confounds.** In the pilot, 2 of the 17 matches in 2025 came from topic terms, not style: *enhancement* in a speech-enhancement paper, and *comprehensive* in a paper title. The `v0` list stays frozen for comparability. Phase 3 derives a data-driven list from the benchmark (words whose frequency rises from original to AI output), and Phase 4 compares within topics.
+- The embedding space separates the two domains along the first principal component, so the semantic metrics capture topic as intended. Convergence must therefore be measured *within* domain and topic.

@@ -62,12 +62,12 @@ The plan aims to finish about **two weeks before every official deadline**. Holi
 Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
 
 - [ ] **Before the 1:1 on 08.12.:** walk through `docs/metrics.md` and the pilot design with the supervisors. Get answers to the Open questions.
-- [ ] `data/arxiv.py`: fetch abstracts by category and date range through the arXiv API, and record the v1 date and the last-version date
-- [ ] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
-- [ ] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
-- [ ] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
-- [ ] Mini intervention: 4 pre-2022 abstracts × 3 conditions × 2 models (Claude Sonnet, Gemini Flash), to show that the benchmark design works
-- [ ] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
+- [x] `data/arxiv.py`: fetch abstracts by category and date range through the arXiv API, and record the v1 date and the last-version date
+- [x] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
+- [x] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
+- [x] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
+- [~] Mini intervention (code done, needs API keys): 4 pre-2022 abstracts × 3 conditions × 2 models (Claude Sonnet, Gemini Flash), to show that the benchmark design works
+- [x] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
 - [ ] Draft of milestone slides + short report from the pilot results (Claude drafts, you refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.
 

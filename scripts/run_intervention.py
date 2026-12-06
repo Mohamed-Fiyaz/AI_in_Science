@@ -1,0 +1,65 @@
+"""Apply the AI-intervention conditions to pre-ChatGPT abstracts of a corpus.
+
+    .venv/bin/python scripts/run_intervention.py --corpus pilot --per-domain 2
+    .venv/bin/python scripts/run_intervention.py --list-gemini-models
+
+Needs ANTHROPIC_API_KEY and GEMINI_API_KEY in .env. Outputs are appended to
+data/interim/intervention/<corpus>.jsonl; re-running only fills in what is missing.
+"""
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+import pandas as pd
+from dotenv import load_dotenv
+
+from aiscience.data.schema import CHATGPT_RELEASE
+from aiscience.intervention import providers, runner
+
+ROOT = Path(__file__).resolve().parents[1]
+KEYS = {"anthropic": "ANTHROPIC_API_KEY", "google": "GEMINI_API_KEY"}
+
+
+def select_base(corpus: pd.DataFrame, per_domain: int, seed: int) -> pd.DataFrame:
+    """Pick pre-ChatGPT abstracts, balanced by domain, deterministically."""
+    human = corpus[corpus["last_date"] < pd.Timestamp(CHATGPT_RELEASE)]
+    shuffled = human.sort_values("id").sample(frac=1, random_state=seed)
+    return shuffled.groupby("domain").head(per_domain).sort_values(["domain", "id"])
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--corpus", default="pilot")
+    parser.add_argument("--config", type=Path, default=ROOT / "configs" / "intervention.yaml")
+    parser.add_argument("--per-domain", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--only", choices=sorted(KEYS), help="run a single provider")
+    parser.add_argument("--list-gemini-models", action="store_true")
+    args = parser.parse_args()
+    load_dotenv(ROOT / ".env")
+
+    if args.list_gemini_models:
+        print("\n".join(providers.list_gemini_models()))
+        return
+
+    cfg = runner.load_config(args.config)
+    if args.only:
+        cfg["models"] = [m for m in cfg["models"] if m["provider"] == args.only]
+    missing = {KEYS[m["provider"]] for m in cfg["models"]} - set(os.environ)
+    if missing:
+        sys.exit(f"Missing in .env: {', '.join(sorted(missing))} (or use --only)")
+
+    corpus = pd.read_parquet(ROOT / "data" / "processed" / f"{args.corpus}_corpus.parquet")
+    base = select_base(corpus, args.per_domain, args.seed)
+    print(f"{len(base)} base abstracts: {', '.join(base['id'])}")
+
+    out = ROOT / "data" / "interim" / "intervention" / f"{args.corpus}.jsonl"
+    df = runner.run(base, cfg, out)
+    print(f"\n{len(df)} successful outputs -> {out.relative_to(ROOT)}")
+    print(df.groupby(["model", "condition"]).size().unstack(fill_value=0).to_string())
+
+
+if __name__ == "__main__":
+    main()

@@ -27,7 +27,17 @@ python -m spacy download en_core_web_sm
 pytest
 ```
 
-Credentials (for example an NCBI API key) go into a local `.env` file, which is never committed.
+Credentials go into a local `.env` file, which is never committed (see `.env.example`).
+
+## Running the pilot
+
+```bash
+python scripts/build_corpus.py configs/pilot.yaml        # sample 20 abstracts (cached API calls)
+python scripts/run_intervention.py --corpus pilot        # AI conditions (needs API keys)
+python scripts/pilot_report.py --corpus pilot            # metrics, figures, summary tables
+```
+
+Outputs: `data/processed/pilot_metrics.parquet`, `reports/figures/pilot_*.png`, `reports/pilot_summary.md`.
 
 ## Layout
 

@@ -83,3 +83,12 @@ def test_ai_direction_projection_orders_points():
 def test_rowwise_similarity():
     a = _unit([[1, 0], [0, 1]])
     assert semantic.rowwise_similarity(a, a) == pytest.approx([1.0, 1.0])
+
+
+def test_cliffs_delta_and_bootstrap():
+    from aiscience.analysis.stats import bootstrap_ci, cliffs_delta
+
+    assert cliffs_delta([3, 4], [1, 2]) == 1.0
+    assert cliffs_delta([1, 2], [1, 2]) == 0.0
+    lo, hi = bootstrap_ci([1.0, 2.0, 3.0, 4.0, 5.0])
+    assert lo <= 3.0 <= hi
