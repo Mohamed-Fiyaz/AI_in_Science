@@ -1,0 +1,14 @@
+# Pilot corpus (docs/PLAN.md, Phase 1): 20 abstracts to test the pipeline end to end.
+# 2020 = pre-ChatGPT human baseline, 2025 = post-ChatGPT.
+seed: 2026
+years: [2020, 2025]
+arxiv:          # primary category -> abstracts per year
+  cs.CL: 3
+  cs.LG: 2
+pubmed:         # MeSH term -> abstracts per year
+  Neoplasms: 3
+  Cardiovascular Diseases: 2
+filters:
+  min_words: 100
+  max_words: 400
+  max_revision_days: 180   # arXiv only: drop papers revised long after v1

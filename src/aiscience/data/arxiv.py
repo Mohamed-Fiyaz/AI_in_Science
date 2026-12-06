@@ -122,5 +122,6 @@ def sample(
         raise RuntimeError(f"only found {len(df)}/{n} eligible papers for {category} {year}")
     df["source"] = "arxiv"
     df["domain"] = "cs"
+    df["structured"] = False  # arXiv abstracts are plain paragraphs
     df["year"] = year
     return df
