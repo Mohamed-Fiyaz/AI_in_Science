@@ -10,7 +10,7 @@ Columns: what it measures · how it is computed · expected direction under AI a
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
-| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 37 stems, prefix-matched. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
+| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 36 stems, prefix-matched. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
 | **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it in Phase 4, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |

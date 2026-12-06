@@ -1,0 +1,62 @@
+from pathlib import Path
+
+import pandas as pd
+
+from aiscience.intervention import runner
+
+CFG_PATH = Path(__file__).resolve().parents[1] / "configs" / "intervention.yaml"
+
+
+def fake_call(model, system, prompt, effort=None):
+    return {
+        "text": f"[{model}] " + prompt.splitlines()[0],
+        "model_version": f"{model}-2026",
+        "stop_reason": "end_turn",
+        "input_tokens": 10,
+        "output_tokens": 5,
+        "request_id": "req_test",
+    }
+
+
+ABSTRACTS = pd.DataFrame(
+    [{"id": "arxiv:1", "title": "A title", "abstract": "We study things. It works well."}]
+)
+
+
+def test_config_has_all_conditions():
+    cfg = runner.load_config(CFG_PATH)
+    assert set(runner.CONDITIONS) | {"extract_facts"} <= set(cfg["conditions"])
+    assert {m["provider"] for m in cfg["models"]} == {"anthropic", "google"}
+
+
+def test_run_writes_provenance_and_resumes(tmp_path):
+    cfg = runner.load_config(CFG_PATH)
+    providers = {"anthropic": fake_call, "google": fake_call}
+    out = tmp_path / "out.jsonl"
+
+    df = runner.run(ABSTRACTS, cfg, out, providers=providers, log=lambda _: None)
+    assert len(df) == 3 * len(cfg["models"])
+    gen = df[df.condition == "generate"].iloc[0]
+    assert gen["facts"] and gen["facts_prompt_id"]
+    assert {"prompt_id", "model_version", "timestamp", "effort"} <= set(df.columns)
+
+    n_lines = len(out.read_text().splitlines())
+    runner.run(ABSTRACTS, cfg, out, providers=providers, log=lambda _: None)
+    assert len(out.read_text().splitlines()) == n_lines  # nothing re-run
+
+
+def test_failed_calls_are_retried(tmp_path):
+    cfg = runner.load_config(CFG_PATH)
+    out = tmp_path / "out.jsonl"
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("rate limited")
+
+    runner.run(
+        ABSTRACTS, cfg, out, providers={"anthropic": boom, "google": boom}, log=lambda _: None
+    )
+    df = runner.run(
+        ABSTRACTS, cfg, out, providers={"anthropic": fake_call, "google": fake_call},
+        log=lambda _: None,
+    )  # fmt: skip
+    assert len(df) == 3 * len(cfg["models"])

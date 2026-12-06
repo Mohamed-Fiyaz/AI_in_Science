@@ -1,0 +1,47 @@
+# Controlled AI-intervention benchmark (docs/PLAN.md, Phase 3; pilot in Phase 1).
+# Changing a prompt changes its prompt_id (content hash), which is stored with every output.
+
+models:
+  # Anthropic API. Sonnet 5.5 rejects non-default sampling parameters, so none are sent.
+  - provider: anthropic
+    model: claude-sonnet-5-5
+    effort: low            # editing tasks need little reasoning; keeps cost down
+  # Google AI Studio. Verify the current Flash ID with:
+  #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
+  # The exact version that answered is logged per output (model_version).
+  - provider: google
+    model: gemini-flash-latest
+
+system: >-
+  You are assisting an academic author with their manuscript.
+  Return only the requested text, with no preamble, title, headings or commentary.
+
+conditions:
+  proofread: |-
+    Proofread the following scientific abstract. Fix only grammar, spelling and punctuation errors.
+    Do not change the wording, sentence structure or content in any other way.
+
+    Abstract:
+    {abstract}
+  rewrite: |-
+    Rewrite the following scientific abstract to improve its clarity, flow and style for publication.
+    Keep every scientific claim, method, number and result unchanged.
+
+    Abstract:
+    {abstract}
+  # "generate" is two steps: extract terse key facts, then write a new abstract from title + facts,
+  # so the model writes from the research content rather than editing the human wording.
+  extract_facts: |-
+    List the key research information in the following abstract as terse bullet fragments:
+    objective, method, data, main results (keep all numbers), conclusion.
+    Use fragments, not full sentences, and do not copy any phrase longer than four words.
+
+    Abstract:
+    {abstract}
+  generate: |-
+    Write the abstract (about {n_words} words) for a scientific paper with the title and key points below.
+
+    Title: {title}
+
+    Key points:
+    {facts}
