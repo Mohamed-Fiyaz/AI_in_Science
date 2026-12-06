@@ -64,3 +64,14 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 
 - **Marker words carry topic confounds.** In the pilot, 2 of the 17 matches in 2025 came from topic terms, not style: *enhancement* in a speech-enhancement paper, and *comprehensive* in a paper title. The `v0` list stays frozen for comparability. Phase 3 derives a data-driven list from the benchmark (words whose frequency rises from original to AI output), and Phase 4 compares within topics.
 - The embedding space separates the two domains along the first principal component, so the semantic metrics capture topic as intended. Convergence must therefore be measured *within* domain and topic.
+- **Marker words fall back in 2026 (CS).** The pilot's 2026 CS abstracts had no marker words at all. A larger independent sample (`scripts/check_markers.py`, 40 CS abstracts per year from cs.CL + cs.LG, seed 7) confirms a real drop, not 4-paper noise:
+
+  | year | n | rate / 1k tokens [95% bootstrap CI] | share with ≥1 marker | top stems |
+  |---|---|---|---|---|
+  | 2022 | 40 | 1.93 [0.91, 3.07] | 25% | leverag, enhanc, crucial |
+  | 2024 | 40 | 4.42 [2.56, 6.59] | 48% | enhanc, leverag, comprehensive |
+  | 2025 | 40 | 4.79 [2.83, 7.15] | 48% | leverag, enhanc, comprehensive |
+  | 2026 | 40 | 1.07 [0.31, 2.01] | 15% | leverag, showcas, comprehensive |
+
+  This is consistent with human–LLM coevolution: authors avoid words once they are publicised, and newer models write differently (Geng & Trotta 2025). A frozen list can therefore show a false *decline* in AI use. Consequences: (1) the marker rate is never used alone; the linguistic and semantic metrics carry the 2026 estimate. (2) Phase 3 derives a data-driven marker list from the benchmark outputs of the *current* models. (3) The longitudinal analysis reports the v0 list and the data-driven list side by side.
+

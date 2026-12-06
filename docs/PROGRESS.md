@@ -12,7 +12,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 06.12.2026 | **Pilot extended to every year 2020–2026** (4 CS + 4 biomed per year = 56 papers), so the report shows trends instead of two endpoints. |
 | 06.12.2026 | **Scope correction: full papers for RQ1.** The longitudinal analysis covers full papers (with their abstracts); the intervention benchmark stays on abstracts. Full text comes from arXiv v1 HTML and the PubMed Central open-access subset. Biomed was re-sampled from open-access papers so every paper has both texts: 56/56 papers, median 3,800 words, 6 sections. |
 | 06.12.2026 | **First full-text result (pilot, n = 12 pre / 16 post per domain).** Full papers show the same post-ChatGPT directions as abstracts but larger, e.g. biomed marker words: Cliff's δ 0.55 (full text) vs 0.05 (abstract). |
-| 06.12.2026 | **CS 2026 shows 0 marker words in the abstract pilot.** Checked: real, not a bug. None of the 4 sampled abstracts contains any of the 36 stems. A larger diagnostic sample (`scripts/check_markers.py`) is recorded in `docs/metrics.md` §6. |
+| 06.12.2026 | **CS 2026 shows 0 marker words in the abstract pilot.** Checked: real, not a bug. A larger sample (40 CS abstracts per year) confirms a drop: marker rate 1.9 (2022) → 4.4 (2024) → 4.8 (2025) → **1.1 (2026)** per 1k tokens, with non-overlapping CIs for 2025 vs 2026. Consistent with coevolution (authors and newer models avoid publicised words). Consequence: the frozen list is never used alone, and Phase 3 derives a data-driven list from current models (`docs/metrics.md` §6). |
 
 ## Next
 - 08.12. 1:1: corpus size, Gemini on a subset only, full-text design (open-access bias, sections).
