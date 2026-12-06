@@ -51,7 +51,7 @@ Working assumptions (confirm at the next 1:1):
 The plan aims to finish about **two weeks before every official deadline**. Holidays are planned at half speed.
 
 ### Phase 0: Setup · 06.12.–07.12. `[~]`
-- [x] Repository structure, `pyproject.toml`, `.gitignore`, `CLAUDE.md`
+- [x] Repository structure, `pyproject.toml`, `.gitignore`
 - [x] Install dependencies into `.venv` and download the spaCy model (pinned in `requirements-lock.txt`)
 - [ ] Get an NCBI API key (free, raises the PubMed limit from 3 to 10 requests/s)
 - [x] Decide on LLM access: Gemini Flash + gpt-oss-120b on Groq (both free)
