@@ -6,7 +6,7 @@ cosine similarity is a dot product.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from functools import lru_cache
 
 import numpy as np
@@ -29,6 +29,55 @@ def embed(texts: Sequence[str], model_name: str = EMBEDDING_MODEL) -> np.ndarray
     return get_model(model_name).encode(
         list(texts), normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False
     )
+
+
+def chunk_words(text: str, max_words: int = 200) -> list[str]:
+    """Split a long text into consecutive chunks of at most ``max_words`` words.
+
+    Paragraph breaks (blank lines) are respected where possible; a paragraph longer
+    than ``max_words`` is cut into equal word windows.
+    """
+    chunks: list[str] = []
+    current: list[str] = []
+    for para in (p.split() for p in text.split("\n\n")):
+        while len(para) > max_words:  # long paragraph: flush, then cut it
+            if current:
+                chunks.append(" ".join(current))
+                current = []
+            chunks.append(" ".join(para[:max_words]))
+            para = para[max_words:]
+        if len(current) + len(para) > max_words and current:
+            chunks.append(" ".join(current))
+            current = []
+        current += para
+    if current:
+        chunks.append(" ".join(current))
+    return chunks
+
+
+def embed_long(
+    texts: Sequence[str],
+    max_words: int = 200,
+    embed_fn: Callable[[list[str]], np.ndarray] | None = None,
+) -> np.ndarray:
+    """Unit-length embeddings for texts longer than the model's input window.
+
+    MiniLM reads at most 256 word pieces, so a full paper would be cut after its
+    first paragraph. Each text is split with :func:`chunk_words`, every chunk is
+    embedded, and the chunk vectors are averaged (weighted by chunk length) and
+    re-normalised. ``embed_fn`` defaults to :func:`embed` (replaceable in tests).
+    """
+    embed_fn = embed_fn or embed
+    per_text = [chunk_words(t, max_words) or [""] for t in texts]
+    flat = [c for chunks in per_text for c in chunks]
+    vectors = embed_fn(flat)
+    out, i = [], 0
+    for chunks in per_text:
+        w = np.array([max(len(c.split()), 1) for c in chunks], dtype=float)
+        v = (vectors[i : i + len(chunks)] * w[:, None]).sum(axis=0)
+        out.append(v / np.linalg.norm(v))
+        i += len(chunks)
+    return np.vstack(out)
 
 
 def rowwise_similarity(a: np.ndarray, b: np.ndarray) -> np.ndarray:

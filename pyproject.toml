@@ -16,6 +16,7 @@ dependencies = [
     "scikit-learn",
     "matplotlib",
     "requests",
+    "lxml>=5",
     "pyyaml",
     "tqdm",
     "spacy>=3.8",

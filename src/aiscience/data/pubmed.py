@@ -40,7 +40,7 @@ _MONTHS = {
 }
 
 
-def _auth_params() -> dict:
+def auth_params() -> dict:
     params = {"tool": "aiscience"}
     if key := os.environ.get("NCBI_API_KEY"):
         params["api_key"] = key
@@ -49,24 +49,29 @@ def _auth_params() -> dict:
     return params
 
 
-def _min_interval() -> float:
+def min_interval() -> float:
     return 0.11 if os.environ.get("NCBI_API_KEY") else 0.35
 
 
-def build_query(mesh_term: str) -> str:
+def build_query(mesh_term: str, open_access: bool = False) -> str:
+    """esearch term; ``open_access`` keeps only articles in the PMC open-access subset,
+    the only ones whose full text may be downloaded."""
     excluded = " OR ".join(f"{t}[pt]" for t in EXCLUDED_TYPES)
+    oa = " AND pubmed pmc open access[filter]" if open_access else ""
     return (
         f'"{mesh_term}"[MeSH Terms] AND hasabstract[text] AND english[lang] '
-        f"AND journal article[pt] NOT ({excluded})"
+        f"AND journal article[pt]{oa} NOT ({excluded})"
     )
 
 
-def search_day(mesh_term: str, day: date, retmax: int = 200) -> list[str]:
+def search_day(
+    mesh_term: str, day: date, retmax: int = 200, open_access: bool = False
+) -> list[str]:
     """PMIDs matching ``mesh_term`` with a publication date on ``day`` (cached)."""
     stamp = day.strftime("%Y/%m/%d")
     params = {
         "db": "pubmed",
-        "term": build_query(mesh_term),
+        "term": build_query(mesh_term, open_access),
         "datetype": "pdat",
         "mindate": stamp,
         "maxdate": stamp,
@@ -78,8 +83,8 @@ def search_day(mesh_term: str, day: date, retmax: int = 200) -> list[str]:
         f"{BASE}/esearch.fcgi",
         params,
         namespace="pubmed",
-        min_interval=_min_interval(),
-        extra_params=_auth_params(),
+        min_interval=min_interval(),
+        extra_params=auth_params(),
     )
     return json.loads(text)["esearchresult"]["idlist"]
 
@@ -93,8 +98,8 @@ def fetch_records(pmids: list[str]) -> list[dict]:
         f"{BASE}/efetch.fcgi",
         params,
         namespace="pubmed",
-        min_interval=_min_interval(),
-        extra_params=_auth_params(),
+        min_interval=min_interval(),
+        extra_params=auth_params(),
     )
     return parse_efetch(text)
 
@@ -121,9 +126,11 @@ def parse_efetch(xml_text: str) -> list[dict]:
         pub_date = _date_from(article.find("ArticleDate")) or _date_from(
             article.find("Journal/JournalIssue/PubDate")
         )
+        pmcid = art.findtext("PubmedData/ArticleIdList/ArticleId[@IdType='pmc']")
         records.append(
             {
                 "id": f"pubmed:{cit.findtext('PMID')}",
+                "pmcid": pmcid,
                 "title": title,
                 "abstract": abstract,
                 "structured": len(sections) > 1 or any(s.get("Label") for s in sections),
@@ -145,11 +152,15 @@ def sample(
     max_words: int = 400,
     candidates_per_day: int = 5,
     max_days_tried: int = 60,
+    require_fulltext: bool = False,
 ) -> pd.DataFrame:
     """Sample ``n`` English research articles indexed with ``mesh_term`` published in ``year``.
 
-    Picks random days of the year and takes one eligible article per day.
+    Picks random days of the year and takes one eligible article per day. With
+    ``require_fulltext`` only PMC open-access articles with a usable body qualify.
     """
+    from . import fulltext  # local import: fulltext imports this module
+
     rng = random.Random(f"{seed}-{mesh_term}-{year}")
     start = date(year, 1, 1)
     days = [start + timedelta(d) for d in range((date(year, 12, 31) - start).days + 1)]
@@ -158,7 +169,7 @@ def sample(
 
     chosen: list[dict] = []
     for day in days[:max_days_tried]:
-        pmids = search_day(mesh_term, day)
+        pmids = search_day(mesh_term, day, open_access=require_fulltext)
         if not pmids:
             continue
         subset = rng.sample(pmids, min(candidates_per_day, len(pmids)))
@@ -168,6 +179,8 @@ def sample(
             if min_words <= len(r["abstract"].split()) <= max_words
             and r["id"] not in {c["id"] for c in chosen}
         ]
+        if require_fulltext:
+            eligible = [r for r in eligible if fulltext.has_fulltext(r)]
         if eligible:
             chosen.append(rng.choice(eligible))
         if len(chosen) == n:

@@ -84,13 +84,17 @@ def sample(
     min_words: int = 100,
     max_words: int = 400,
     max_days_tried: int = 60,
+    require_fulltext: bool = False,
 ) -> pd.DataFrame:
     """Sample ``n`` papers with primary category ``category`` first submitted in ``year``.
 
     Picks random weekdays of the year and takes one random eligible paper per
     day, which spreads the sample over the year instead of clustering it in
-    January (the API's default sort order).
+    January (the API's default sort order). With ``require_fulltext`` a pick
+    without a usable v1 HTML full text is replaced by another paper of that day.
     """
+    from . import fulltext
+
     rng = random.Random(f"{seed}-{category}-{year}")
     start = date(year, 1, 1)
     n_days = (date(year, 12, 31) - start).days + 1
@@ -112,6 +116,14 @@ def sample(
         if not candidates:
             continue
         pick = rng.choice(candidates)
+        if require_fulltext and not fulltext.has_fulltext(pick):
+            # Try a few other papers of the same day (only then is rng used again, so
+            # picks that already have full text stay identical to the abstract-only run).
+            others = [c for c in candidates if c is not pick]
+            rng.shuffle(others)
+            pick = next((c for c in others[:3] if fulltext.has_fulltext(c)), None)
+            if pick is None:
+                continue
         seen.add(pick["id"])
         chosen.append(pick)
         if len(chosen) == n:
