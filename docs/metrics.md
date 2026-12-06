@@ -2,17 +2,19 @@
 
 Every metric is computed **per abstract** and then aggregated per group (year × domain × topic, or condition × model). The same code runs on the longitudinal corpus and on the controlled benchmark, so the two can be compared directly.
 
+Implementation: `src/aiscience/metrics/` (`statistical.py`, `linguistic.py`, `semantic.py`). Tokens for statistical metrics are lower-cased words. Digits and punctuation are dropped.
+
 Columns: what it measures · how it is computed · expected direction under AI assistance (hypothesis, to be tested in Phase 3) · caveats.
 
 ## 1. Statistical (lexical distribution)
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
-| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). Keep a frozen list and also derive a data-driven list from the benchmark |
+| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 37 stems, prefix-matched. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
 | **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it in Phase 4, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
-| **Perplexity** *(optional)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
+| **Perplexity** *(optional, not in the pilot)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
 
 ## 2. Linguistic (syntax, style, readability)
 
@@ -24,11 +26,11 @@ Columns: what it measures · how it is computed · expected direction under AI a
 | **Nominalisation rate** | Share of nouns with suffixes *-tion, -ment, -ness, -ity, -ance* | ↑ | Suffix heuristic. Validate on a sample |
 | **Passive voice rate** | Share of sentences with `nsubjpass` / `auxpass` dependencies | ↓ (LLMs prefer active voice, per Reinhart et al. 2025) | Field conventions differ: biomed uses more passive voice. Compare within domain |
 | **Syntactic depth** | Mean maximum dependency-tree depth per sentence | ↑ | |
-| **Hedges / boosters** | Rate of hedging (*may, might, suggest*) and boosting (*clearly, significantly, crucial*) words per 1k tokens | Boosters ↑ | Lexicon-based. Cite the lexicon used |
+| **Hedges / boosters** | Rate of hedging (*may, might, suggest*) and boosting (*clearly, significantly, crucial*) words per 1k tokens | Boosters ↑ | Lexicon-based. Small frozen lexicons (`LEXICON_VERSION = v0`) in `linguistic.py`, matched on lemmas |
 
 ## 3. Semantic (embedding space)
 
-Embedding model: `allenai/specter2_base` (trained on scientific text) or `all-MiniLM-L6-v2` (fast baseline). Pick one in the pilot and keep it fixed.
+Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole study (fast, runs on the Mac GPU). SPECTER2 is scientific-domain but needs adapter loading. Revisit only if the pilot shows that MiniLM cannot separate topics.
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
