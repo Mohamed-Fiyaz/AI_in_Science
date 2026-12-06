@@ -1,0 +1,126 @@
+"""Collect computer-science abstracts from the arXiv API.
+
+arXiv returns the abstract of the *latest* version of a paper. A 2020 paper
+revised in 2024 may therefore carry an abstract rewritten after ChatGPT. The
+sampler keeps the v1 date and the last-update date and drops papers whose last
+revision is too far from v1, or (for pre-ChatGPT years) after the cutoff.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta
+
+import pandas as pd
+
+from .http import cached_get
+from .schema import CHATGPT_RELEASE, normalise_whitespace
+
+API_URL = "https://export.arxiv.org/api/query"
+MIN_INTERVAL = 3.0  # seconds between requests, as requested by arXiv
+
+_NS = {
+    "atom": "http://www.w3.org/2005/Atom",
+    "arxiv": "http://arxiv.org/schemas/atom",
+}
+
+
+def parse_feed(xml_text: str) -> list[dict]:
+    """Parse an arXiv Atom feed into one dict per entry."""
+    root = ET.fromstring(xml_text)
+    records = []
+    for entry in root.findall("atom:entry", _NS):
+        abs_url = entry.findtext("atom:id", default="", namespaces=_NS)
+        match = re.search(r"abs/(.+?)v(\d+)$", abs_url)
+        if not match:  # error entries have no versioned id
+            continue
+        primary = entry.find("arxiv:primary_category", _NS)
+        published = datetime.fromisoformat(entry.findtext("atom:published", namespaces=_NS))
+        updated = datetime.fromisoformat(entry.findtext("atom:updated", namespaces=_NS))
+        records.append(
+            {
+                "id": f"arxiv:{match.group(1)}",
+                "version": int(match.group(2)),
+                "category": primary.get("term") if primary is not None else None,
+                "v1_date": published.date(),
+                "last_date": updated.date(),
+                "title": normalise_whitespace(entry.findtext("atom:title", namespaces=_NS)),
+                "abstract": normalise_whitespace(entry.findtext("atom:summary", namespaces=_NS)),
+            }
+        )
+    return records
+
+
+def fetch_day(category: str, day: date, max_results: int = 100) -> list[dict]:
+    """All papers with a v1 submission in ``category`` on ``day`` (cached)."""
+    stamp = day.strftime("%Y%m%d")
+    params = {
+        "search_query": f"cat:{category} AND submittedDate:[{stamp}0000 TO {stamp}2359]",
+        "start": 0,
+        "max_results": max_results,
+    }
+    xml_text = cached_get(API_URL, params, namespace="arxiv", min_interval=MIN_INTERVAL)
+    return parse_feed(xml_text)
+
+
+def is_clean_version(rec: dict, max_revision_days: int) -> bool:
+    """True if the served abstract is close enough to the v1 abstract in time."""
+    if (rec["last_date"] - rec["v1_date"]).days > max_revision_days:
+        return False
+    # A pre-ChatGPT paper must not have been revised after ChatGPT's release.
+    if rec["v1_date"] < CHATGPT_RELEASE and rec["last_date"] >= CHATGPT_RELEASE:
+        return False
+    return True
+
+
+def sample(
+    category: str,
+    year: int,
+    n: int,
+    seed: int,
+    max_revision_days: int = 180,
+    min_words: int = 100,
+    max_words: int = 400,
+    max_days_tried: int = 60,
+) -> pd.DataFrame:
+    """Sample ``n`` papers with primary category ``category`` first submitted in ``year``.
+
+    Picks random weekdays of the year and takes one random eligible paper per
+    day, which spreads the sample over the year instead of clustering it in
+    January (the API's default sort order).
+    """
+    rng = random.Random(f"{seed}-{category}-{year}")
+    start = date(year, 1, 1)
+    n_days = (date(year, 12, 31) - start).days + 1
+    days = [start + timedelta(d) for d in range(n_days)]
+    days = [d for d in days if d.weekday() < 5 and d <= date.today()]
+    rng.shuffle(days)
+
+    chosen: list[dict] = []
+    seen: set[str] = set()
+    for day in days[:max_days_tried]:
+        candidates = [
+            r
+            for r in fetch_day(category, day)
+            if r["category"] == category
+            and r["id"] not in seen
+            and is_clean_version(r, max_revision_days)
+            and min_words <= len(r["abstract"].split()) <= max_words
+        ]
+        if not candidates:
+            continue
+        pick = rng.choice(candidates)
+        seen.add(pick["id"])
+        chosen.append(pick)
+        if len(chosen) == n:
+            break
+
+    df = pd.DataFrame(chosen)
+    if len(df) < n:
+        raise RuntimeError(f"only found {len(df)}/{n} eligible papers for {category} {year}")
+    df["source"] = "arxiv"
+    df["domain"] = "cs"
+    df["year"] = year
+    return df
