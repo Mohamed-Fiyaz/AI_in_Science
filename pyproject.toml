@@ -21,7 +21,7 @@ dependencies = [
     "spacy>=3.8",
     "textstat",
     "sentence-transformers",
-    "anthropic",
+    "groq",
     "google-genai",
     "python-dotenv",
 ]

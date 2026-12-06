@@ -2,15 +2,25 @@
 # Changing a prompt changes its prompt_id (content hash), which is stored with every output.
 
 models:
-  # Anthropic API. Sonnet 5.5 rejects non-default sampling parameters, so none are sent.
-  - provider: anthropic
-    model: claude-sonnet-5-5
-    effort: low            # editing tasks need little reasoning; keeps cost down
+  # Both providers are free tiers. Sampling parameters stay at provider defaults.
+  # min_interval_s throttles requests to stay under free-tier rate limits.
+  #
+  # Groq (open-weight models). List available IDs with:
+  #   .venv/bin/python scripts/run_intervention.py --list-groq-models
+  - provider: groq
+    model: openai/gpt-oss-120b     # OpenAI's open-weight model family
+    effort: low                    # reasoning_effort; editing needs little reasoning
+    min_interval_s: 3
+  # Optional third family on the same free key (uncomment after checking the ID exists):
+  # - provider: groq
+  #   model: llama-3.3-70b-versatile   # Meta Llama family
+  #   min_interval_s: 3
   # Google AI Studio. Verify the current Flash ID with:
   #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
   # The exact version that answered is logged per output (model_version).
   - provider: google
     model: gemini-flash-latest
+    min_interval_s: 7              # free tier allows ~10 requests/minute
 
 system: >-
   You are assisting an academic author with their manuscript.

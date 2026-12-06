@@ -2,8 +2,9 @@
 
     .venv/bin/python scripts/run_intervention.py --corpus pilot --per-domain 2
     .venv/bin/python scripts/run_intervention.py --list-gemini-models
+    .venv/bin/python scripts/run_intervention.py --list-groq-models
 
-Needs ANTHROPIC_API_KEY and GEMINI_API_KEY in .env. Outputs are appended to
+Needs GROQ_API_KEY and GEMINI_API_KEY (both free) in .env. Outputs are appended to
 data/interim/intervention/<corpus>.jsonl; re-running only fills in what is missing.
 """
 
@@ -19,7 +20,7 @@ from aiscience.data.schema import CHATGPT_RELEASE
 from aiscience.intervention import providers, runner
 
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = {"anthropic": "ANTHROPIC_API_KEY", "google": "GEMINI_API_KEY"}
+KEYS = {"groq": "GROQ_API_KEY", "google": "GEMINI_API_KEY"}
 
 
 def select_base(corpus: pd.DataFrame, per_domain: int, seed: int) -> pd.DataFrame:
@@ -37,11 +38,15 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--only", choices=sorted(KEYS), help="run a single provider")
     parser.add_argument("--list-gemini-models", action="store_true")
+    parser.add_argument("--list-groq-models", action="store_true")
     args = parser.parse_args()
     load_dotenv(ROOT / ".env")
 
     if args.list_gemini_models:
         print("\n".join(providers.list_gemini_models()))
+        return
+    if args.list_groq_models:
+        print("\n".join(providers.list_groq_models()))
         return
 
     cfg = runner.load_config(args.config)

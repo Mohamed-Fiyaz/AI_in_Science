@@ -23,15 +23,21 @@ ABSTRACTS = pd.DataFrame(
 )
 
 
+def no_throttle(cfg):
+    for m in cfg["models"]:
+        m["min_interval_s"] = 0
+    return cfg
+
+
 def test_config_has_all_conditions():
     cfg = runner.load_config(CFG_PATH)
     assert set(runner.CONDITIONS) | {"extract_facts"} <= set(cfg["conditions"])
-    assert {m["provider"] for m in cfg["models"]} == {"anthropic", "google"}
+    assert {m["provider"] for m in cfg["models"]} == {"groq", "google"}
 
 
 def test_run_writes_provenance_and_resumes(tmp_path):
-    cfg = runner.load_config(CFG_PATH)
-    providers = {"anthropic": fake_call, "google": fake_call}
+    cfg = no_throttle(runner.load_config(CFG_PATH))
+    providers = {"groq": fake_call, "google": fake_call}
     out = tmp_path / "out.jsonl"
 
     df = runner.run(ABSTRACTS, cfg, out, providers=providers, log=lambda _: None)
@@ -46,17 +52,15 @@ def test_run_writes_provenance_and_resumes(tmp_path):
 
 
 def test_failed_calls_are_retried(tmp_path):
-    cfg = runner.load_config(CFG_PATH)
+    cfg = no_throttle(runner.load_config(CFG_PATH))
     out = tmp_path / "out.jsonl"
 
     def boom(*args, **kwargs):
         raise RuntimeError("rate limited")
 
-    runner.run(
-        ABSTRACTS, cfg, out, providers={"anthropic": boom, "google": boom}, log=lambda _: None
-    )
+    runner.run(ABSTRACTS, cfg, out, providers={"groq": boom, "google": boom}, log=lambda _: None)
     df = runner.run(
-        ABSTRACTS, cfg, out, providers={"anthropic": fake_call, "google": fake_call},
+        ABSTRACTS, cfg, out, providers={"groq": fake_call, "google": fake_call},
         log=lambda _: None,
     )  # fmt: skip
     assert len(df) == 3 * len(cfg["models"])

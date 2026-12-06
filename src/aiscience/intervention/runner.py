@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
@@ -84,11 +85,15 @@ def run(
     done = _done_keys(out_path)
     for model_cfg in cfg["models"]:
         call = providers[model_cfg["provider"]]
+        # Free tiers allow only a few requests per minute; one "call" may be 2 requests.
+        interval = float(model_cfg.get("min_interval_s", 0))
         for _, row in abstracts.iterrows():
             for condition in conditions:
                 key = (row["id"], condition, model_cfg["model"])
                 if key in done:
                     continue
+                if interval:
+                    time.sleep(interval * (2 if condition == "generate" else 1))
                 try:
                     record = run_one(row, condition, model_cfg, cfg, call)
                 except Exception as exc:  # keep going; the failed record is retried next run

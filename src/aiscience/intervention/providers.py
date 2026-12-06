@@ -4,9 +4,9 @@ Each call returns a plain dict with the generated text plus provenance (the mode
 version that actually answered, stop reason, token usage), so the runner can
 store it without knowing which provider produced it.
 
-No refusal fallback is configured on purpose: a fallback would silently answer
-with a different model and mislabel the benchmark data. A refusal is recorded as
-such and the output is left empty.
+Both providers have free tiers (Groq for open-weight models, Google AI Studio for
+Gemini). Calls are never routed to a different model on failure: that would
+mislabel the benchmark data. Failures are recorded and retried on the next run.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from functools import lru_cache
 
 
 @lru_cache(maxsize=1)
-def _anthropic_client():
-    import anthropic
+def _groq_client():
+    from groq import Groq
 
-    return anthropic.Anthropic()  # ANTHROPIC_API_KEY or an `ant auth login` profile
+    return Groq(max_retries=5)  # GROQ_API_KEY; retries back off on 429 rate limits
 
 
 @lru_cache(maxsize=1)
@@ -28,23 +28,23 @@ def _google_client():
     return genai.Client()  # GEMINI_API_KEY (or GOOGLE_API_KEY)
 
 
-def call_anthropic(model: str, system: str, prompt: str, effort: str | None = None) -> dict:
-    kwargs = {"output_config": {"effort": effort}} if effort else {}
-    resp = _anthropic_client().messages.create(
+def call_groq(model: str, system: str, prompt: str, effort: str | None = None) -> dict:
+    """Open-weight models served by Groq (free tier). ``effort`` maps to reasoning_effort."""
+    kwargs = {"reasoning_effort": effort, "include_reasoning": False} if effort else {}
+    resp = _groq_client().chat.completions.create(
         model=model,
-        max_tokens=16000,
-        system=system,
-        messages=[{"role": "user", "content": prompt}],
+        messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        max_completion_tokens=8000,
         **kwargs,
     )
-    text = "".join(b.text for b in resp.content if b.type == "text").strip()
+    choice = resp.choices[0]
     return {
-        "text": text if resp.stop_reason != "refusal" else "",
+        "text": (choice.message.content or "").strip(),
         "model_version": resp.model,
-        "stop_reason": resp.stop_reason,
-        "input_tokens": resp.usage.input_tokens,
-        "output_tokens": resp.usage.output_tokens,
-        "request_id": resp._request_id,
+        "stop_reason": choice.finish_reason,
+        "input_tokens": resp.usage.prompt_tokens if resp.usage else None,
+        "output_tokens": resp.usage.completion_tokens if resp.usage else None,
+        "request_id": resp.id,
     }
 
 
@@ -68,7 +68,11 @@ def call_google(model: str, system: str, prompt: str, effort: str | None = None)
     }
 
 
-PROVIDERS = {"anthropic": call_anthropic, "google": call_google}
+PROVIDERS = {"groq": call_groq, "google": call_google}
+
+
+def list_groq_models() -> list[str]:
+    return sorted(m.id for m in _groq_client().models.list().data)
 
 
 def list_gemini_models() -> list[str]:

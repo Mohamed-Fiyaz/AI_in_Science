@@ -35,7 +35,7 @@ The final code, documentation and presentation are hard requirements: if any is 
 | 26.11. 1:1 | WithdrarXiv (withdrawn arXiv papers) is a bonus, for later. |
 | 26.11. 1:1 | Next: pilot corpus (~20 papers), implement the metrics, specify the metrics in more detail (→ `docs/metrics.md`). |
 | 06.12. | **Peer reviews are out of scope.** The project covers papers (abstracts) only. |
-| 06.12. | LLMs for the benchmark: **Claude Sonnet** (Anthropic API) and **Gemini Flash** (Google AI Studio). Two API families; a third local open-weight family is optional. |
+| 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Llama on Groq) is optional on the same free key. |
 | 06.12. | Milestone deliverable = code + slides + short report. **Pilot results needed by Thu 10.12.** |
 
 Working assumptions (confirm at the next 1:1):
@@ -53,8 +53,8 @@ The plan aims to finish about **two weeks before every official deadline**. Holi
 - [x] Repository structure, `pyproject.toml`, `.gitignore`, `CLAUDE.md`
 - [x] Install dependencies into `.venv` and download the spaCy model (pinned in `requirements-lock.txt`)
 - [ ] Get an NCBI API key (free, raises the PubMed limit from 3 to 10 requests/s)
-- [x] Decide on LLM access: Claude Sonnet + Gemini Flash
-- [ ] Put `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` into `.env`
+- [x] Decide on LLM access: Gemini Flash + gpt-oss-120b on Groq (both free)
+- [ ] Put `GROQ_API_KEY` and `GEMINI_API_KEY` into `.env`
 
 **Exit:** `pytest` runs, and `import aiscience` works in the notebook kernel.
 
@@ -66,9 +66,9 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 - [x] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
 - [x] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
 - [x] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
-- [~] Mini intervention (code done, needs API keys): 4 pre-2022 abstracts × 3 conditions × 2 models (Claude Sonnet, Gemini Flash), to show that the benchmark design works
+- [~] Mini intervention (code done, needs API keys): 4 pre-2022 abstracts × 3 conditions × 2 models (gpt-oss-120b on Groq, Gemini Flash), to show that the benchmark design works
 - [x] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
-- [ ] Draft of milestone slides + short report from the pilot results (Claude drafts, you refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
+- [ ] Draft of milestone slides + short report from the pilot results (first draft, then refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.
 
 **Exit:** one command or notebook takes raw IDs to the metric table and figures. Submitted with more than a day to spare.
@@ -85,7 +85,7 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 ### Phase 3: Controlled AI-intervention benchmark · 24.12.–06.01. (holidays, half speed)
 - [ ] Base set: ~100–150 pre-ChatGPT abstracts (balanced by domain), held out from the longitudinal analysis
 - [ ] Conditions: original (control) · proofread · rewrite · generate from structured research information (title + key findings, not the abstract itself)
-- [ ] Model families: Claude Sonnet + Gemini Flash (+ optional local open-weight model through Ollama). Fixed prompts in `configs/`. Sampling parameters stay at provider defaults (Sonnet 5.5 rejects a non-default temperature), so each run logs its parameters and the robustness check re-runs a subset
+- [ ] Model families: Gemini Flash + gpt-oss-120b (+ optional Llama 3.3 70B), all on free tiers. Fixed prompts in `configs/`. Sampling parameters stay at provider defaults; each run logs the served model version, and the robustness check re-runs a subset. Free-tier limits: ~1,000 requests/day/model on Groq, fewer on Gemini, so the ~600 requests per model span 1–2 days
 - [ ] Every output stores `orig_id, condition, model, model_version, prompt_id, timestamp`
 - [ ] Content-preservation check: semantic similarity to the original, so that rewrite does not drift into new content
 - [ ] Compute all metrics. For each metric: effect size versus control, monotonicity across conditions, variance across models
