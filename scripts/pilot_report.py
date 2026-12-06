@@ -2,9 +2,12 @@
 
     .venv/bin/python scripts/pilot_report.py [--corpus pilot]
 
-Reads data/processed/<corpus>_corpus.parquet and, if present,
-data/interim/intervention/<corpus>.jsonl. Writes:
-  data/processed/<corpus>_metrics.parquet   per-text metric table (originals + interventions)
+Reads data/processed/<corpus>_corpus.parquet (abstracts), and if present
+data/processed/<corpus>_fulltext.parquet (sections, from fetch_fulltext.py) and
+data/interim/intervention/<corpus>.jsonl (AI conditions, abstracts only).
+Metrics are computed at three text levels: ``abstract``, ``fulltext`` (all
+prose sections) and ``intro`` (introduction-type sections). Writes:
+  data/processed/<corpus>_metrics.parquet   per-text metric table with a ``level`` column
   reports/figures/<corpus>_*.png            figures
   reports/<corpus>_summary.md               tables for slides and report
 """
@@ -36,6 +39,7 @@ KEY_METRICS = {
     "noun_verb_ratio": "Noun / verb ratio",
 }
 DOMAIN_LABEL = {"cs": "CS (arXiv)", "biomed": "Biomed (PubMed)"}
+LEVEL_LABEL = {"abstract": "abstracts", "fulltext": "full papers", "intro": "introductions"}
 
 # Validated categorical slots 1-3 (dataviz reference palette, light mode).
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -63,7 +67,7 @@ def strip(ax, groups: list[np.ndarray], positions: list[float], color: str, rng)
             ax.hlines(vals.mean(), pos - 0.1, pos + 0.1, color=INK, linewidth=2, zorder=4)
 
 
-def fig_longitudinal(orig: pd.DataFrame, out: Path) -> None:
+def fig_longitudinal(orig: pd.DataFrame, out: Path, level: str = "abstract") -> None:
     """Trajectory per metric: yearly mean per domain (line) over individual abstracts (dots)."""
     rng = np.random.default_rng(0)
     years = sorted(orig["year"].unique())
@@ -90,13 +94,14 @@ def fig_longitudinal(orig: pd.DataFrame, out: Path) -> None:
         plt.Line2D([], [], color=c, linewidth=2, marker="o", markersize=6, label=DOMAIN_LABEL[d])
         for d, c in colors.items()
     ]
+    unit = "single abstract" if level == "abstract" else "single paper"
     handles.append(plt.Line2D([], [], marker="o", linestyle="", color=INK_2, alpha=0.35,
-                              markersize=4, label="single abstract"))  # fmt: skip
+                              markersize=4, label=unit))  # fmt: skip
     fig.legend(handles=handles, loc="upper right", ncol=3, frameon=False, fontsize=9)
     n = orig.groupby(["domain", "year"]).size().min()
     fig.suptitle(
-        f"Pilot: abstracts {years[0]}–{years[-1]}, yearly mean per domain (n = {n} per domain "
-        "and year)",
+        f"Pilot: {LEVEL_LABEL[level]} {years[0]}–{years[-1]}, yearly mean per domain "
+        f"(n = {n} per domain and year)",
         x=0.01, ha="left", fontsize=12, color=INK,
     )  # fmt: skip
     fig.tight_layout(rect=(0, 0, 1, 0.95))
@@ -124,6 +129,39 @@ def fig_semantic(orig: pd.DataFrame, emb: np.ndarray, out: Path) -> None:
                  fontsize=10, color=INK, loc="left")  # fmt: skip
     ax.legend(frameon=False, fontsize=8, loc="best")
     fig.tight_layout()
+    fig.savefig(out, dpi=200)
+    plt.close(fig)
+
+
+def fig_levels(effects: pd.DataFrame, out: Path) -> None:
+    """Cliff's δ (post- vs. pre-ChatGPT) per metric, abstract vs. full paper, per domain."""
+    levels = {"abstract": BLUE, "fulltext": ORANGE}
+    metrics = list(KEY_METRICS)
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.4), sharey=True)
+    for ax, dom in zip(axes, ("cs", "biomed"), strict=True):
+        ax.axvline(0, color=INK_2, linewidth=1)
+        for k, (level, color) in enumerate(levels.items()):
+            sub = effects[(effects.domain == dom) & (effects.level == level)].set_index("metric")
+            y = np.arange(len(metrics)) + (k - 0.5) * 0.28
+            ax.scatter(sub.loc[metrics, "Cliff's δ"], y, s=60, color=color, edgecolor="white",
+                       linewidth=1.5, zorder=3)  # fmt: skip
+        ax.set_yticks(range(len(metrics)), [KEY_METRICS[m] for m in metrics])
+        ax.set_xlim(-1, 1)
+        ax.set_title(DOMAIN_LABEL[dom], fontsize=10, color=INK, loc="left")
+        ax.set_xlabel("Cliff's δ, post- vs. pre-ChatGPT (> 0: higher after)", color=INK_2,
+                      fontsize=9)  # fmt: skip
+        style_axes(ax)
+        ax.yaxis.grid(False)
+        ax.xaxis.grid(True, color=GRID, linewidth=0.8)
+    axes[0].invert_yaxis()  # shared y: invert once, first metric on top
+    handles = [plt.Line2D([], [], marker="o", linestyle="", color=c, markersize=7,
+                          label=LEVEL_LABEL[lv]) for lv, c in levels.items()]  # fmt: skip
+    fig.legend(handles=handles, loc="upper right", ncol=2, frameon=False, fontsize=9)
+    n_pre, n_post = effects["n pre"].iloc[0], effects["n post"].iloc[0]
+    title = (f"Same papers, two text levels: change after ChatGPT "
+             f"(n = {n_pre} pre, {n_post} post per domain)")  # fmt: skip
+    fig.suptitle(title, x=0.01, ha="left", fontsize=12, color=INK)
+    fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(out, dpi=200)
     plt.close(fig)
 
@@ -230,55 +268,117 @@ def main() -> None:
             lambda m: served[m][0] if len(served[m]) == 1 else m
         )
 
-    cols = ["id", "orig_id", "domain", "year", "condition", "model", "abstract"]
+    cols = ["id", "orig_id", "domain", "year", "condition", "model", "post_chatgpt"]
     if len(outputs):
         outputs["post_chatgpt"] = False  # all base abstracts are pre-ChatGPT
-    cols.append("post_chatgpt")
-    texts = pd.concat([orig[cols], outputs[cols]] if len(outputs) else [orig[cols]],
-                      ignore_index=True)  # fmt: skip
-    print(f"computing metrics for {len(texts)} texts ...")
-    feats = text_features(texts["abstract"].tolist())
+    abstracts = pd.concat([orig, outputs] if len(outputs) else [orig], ignore_index=True)
+    abstracts = abstracts[[*cols, "abstract"]].rename(columns={"abstract": "text"})
+    abstracts["level"] = "abstract"
+    levels = [abstracts]
+
+    ft_path = ROOT / "data" / "processed" / f"{name}_fulltext.parquet"
+    sections = pd.read_parquet(ft_path) if ft_path.exists() else pd.DataFrame()
+    if len(sections):
+        sections = sections[sections["id"].isin(corpus["id"])]
+        is_intro = sections["section_type"] == "intro"
+        for level, part in (("fulltext", sections), ("intro", sections[is_intro])):
+            joined = part.groupby("id")["text"].apply("\n\n".join)
+            lv = orig[orig["id"].isin(joined.index)][cols].copy()
+            lv["text"] = lv["id"].map(joined)
+            lv["level"] = level
+            levels.append(lv)
+
+    texts = pd.concat(levels, ignore_index=True)
+    print(f"computing metrics for {len(texts)} texts {texts.level.value_counts().to_dict()} ...")
+    feats = text_features(texts["text"].tolist())
     table = pd.concat([texts.reset_index(drop=True), feats], axis=1)
-    emb = semantic.embed(texts["abstract"].tolist())
-    table.to_parquet(ROOT / "data" / "processed" / f"{name}_metrics.parquet", index=False)
+    is_abs = (table.level == "abstract").to_numpy()
+    emb = np.zeros((len(table), 384), dtype=np.float32)
+    emb[is_abs] = semantic.embed(table.loc[is_abs, "text"].tolist())
+    if (~is_abs).any():  # long texts: chunked embeddings (docs/metrics.md §3)
+        emb[~is_abs] = semantic.embed_long(table.loc[~is_abs, "text"].tolist())
+    table.drop(columns="text").to_parquet(
+        ROOT / "data" / "processed" / f"{name}_metrics.parquet", index=False
+    )
 
     figs = ROOT / "reports" / "figures"
     figs.mkdir(parents=True, exist_ok=True)
-    is_orig = (table.condition == "original").to_numpy()
-    o = table[is_orig].reset_index(drop=True)
-    fig_longitudinal(o, figs / f"{name}_longitudinal.png")
-    fig_semantic(o, emb[is_orig], figs / f"{name}_embeddings.png")
+    md = [
+        f"# Pilot summary ({name})",
+        "",
+        "Generated by `scripts/pilot_report.py`. Text levels: `abstract`, `fulltext` (all "
+        "prose sections of the paper) and `intro` (introduction sections). The AI "
+        "intervention uses abstracts only.",
+        "",
+    ]
+    n_by = table[table.condition == "original"].groupby(["domain", "year", "level"]).size()
+    md += ["## Corpus (papers per domain, year and text level)", "",
+           md_table(n_by.unstack("level", fill_value=0).reset_index()), ""]  # fmt: skip
+    if len(sections):
+        cov = sections.assign(domain=sections["id"].map(corpus.set_index("id")["domain"]))
+        per_paper = cov.groupby(["domain", "id"]).agg(
+            words=("n_words", "sum"), sections=("section_idx", "count")
+        )
+        cov_tab = per_paper.groupby("domain").agg(
+            papers=("words", "size"),
+            median_words=("words", "median"),
+            median_sections=("sections", "median"),
+        )
+        cov_tab["with_intro"] = cov[cov.section_type == "intro"].groupby("domain")["id"].nunique()
+        md += ["## Full-text coverage", "", md_table(cov_tab.reset_index()), ""]
+        types = pd.crosstab(cov["section_type"], cov["domain"]).reset_index()
+        md += ["Sections by type:", "", md_table(types), ""]
 
-    # ---- summary tables -------------------------------------------------------------
-    md = [f"# Pilot summary ({name})", "", "Generated by `scripts/pilot_report.py`.", ""]
-    md += ["## Corpus", "", md_table(o.groupby(["domain", "year"]).size().reset_index(name="n")),
-           ""]  # fmt: skip
-
-    rows = []
-    for dom in ("cs", "biomed"):
-        for metric in KEY_METRICS:
+    effects, disp = [], []
+    for level in [lv for lv in LEVEL_LABEL if lv in set(table.level)]:
+        sel = ((table.level == level) & (table.condition == "original")).to_numpy()
+        o = table[sel].reset_index(drop=True)
+        o_emb = emb[sel]
+        if level in ("abstract", "fulltext"):
+            fig_longitudinal(o, figs / f"{name}_longitudinal_{level}.png", level)
+        if level == "abstract":
+            fig_semantic(o, o_emb, figs / f"{name}_embeddings.png")
+        for dom in ("cs", "biomed"):
             sub = o[o.domain == dom]
-            pre, post = sub.loc[~sub.post_chatgpt, metric], sub.loc[sub.post_chatgpt, metric]
-            rows.append(
-                {
-                    "domain": dom,
-                    "metric": metric,
-                    "mean pre": pre.mean(),
-                    "mean post": post.mean(),
-                    "Cliff's δ": cliffs_delta(post, pre),
-                }
-            )
+            pre, post = sub[~sub.post_chatgpt], sub[sub.post_chatgpt]
+            for metric in KEY_METRICS:
+                effects.append(
+                    {
+                        "level": level,
+                        "domain": dom,
+                        "metric": metric,
+                        "mean pre": pre[metric].mean(),
+                        "mean post": post[metric].mean(),
+                        "Cliff's δ": cliffs_delta(post[metric], pre[metric]),
+                        "n pre": len(pre),
+                        "n post": len(post),
+                    }
+                )
+        for (dom, year), idx in o.groupby(["domain", "year"]).groups.items():
+            disp.append(
+                {"level": level, "domain": dom, "year": year,
+                 "dispersion": semantic.dispersion(o_emb[list(idx)])}
+            )  # fmt: skip
+        yearly = o.groupby(["domain", "year"])[list(KEY_METRICS)].mean().reset_index()
+        md += [f"## Yearly means: {LEVEL_LABEL[level]}", "", md_table(yearly), ""]
+    effects = pd.DataFrame(effects)
+    if {"abstract", "fulltext"} <= set(effects.level):
+        fig_levels(effects, figs / f"{name}_levels.png")
     md += ["## Pre- vs. post-ChatGPT (first version before / after 30.11.2022; "
-           "Cliff's δ > 0: higher after)", "", md_table(pd.DataFrame(rows)), ""]  # fmt: skip
-    yearly = o.groupby(["domain", "year"])[list(KEY_METRICS)].mean().reset_index()
-    md += ["## Yearly means", "", md_table(yearly), ""]
+           "Cliff's δ > 0: higher after)", "",
+           md_table(effects.drop(columns=["n pre", "n post"])), ""]  # fmt: skip
+    disp_tab = (
+        pd.DataFrame(disp)
+        .pivot_table(index=["domain", "year"], columns="level", values="dispersion")
+        .reset_index()
+    )
+    md += ["## Semantic dispersion (mean pairwise cosine distance; lower = more similar)", "",
+           md_table(disp_tab), ""]  # fmt: skip
 
-    disp = []
-    for (dom, year), idx in o.groupby(["domain", "year"]).groups.items():
-        disp.append({"domain": dom, "year": year,
-                     "dispersion": semantic.dispersion(emb[is_orig][list(idx)])})  # fmt: skip
-    md += ["## Semantic dispersion (mean pairwise cosine distance)", "",
-           md_table(pd.DataFrame(disp)), ""]  # fmt: skip
+    # ---- intervention (abstracts only) ----------------------------------------------
+    table = table[is_abs].reset_index(drop=True)
+    emb = emb[is_abs]
+    is_orig = (table.condition == "original").to_numpy()
 
     if len(outputs):
         base = table[is_orig].set_index("orig_id")

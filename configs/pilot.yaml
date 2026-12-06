@@ -1,4 +1,4 @@
-# Pilot corpus (docs/PLAN.md, Phase 1): a small sample for every year to test the
+# Pilot corpus (docs/PLAN.md, Phase 1): a small sample of papers for every year to test the
 # pipeline end to end and see first trends. 2020-2022 = pre-ChatGPT human baseline.
 seed: 2026
 years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
@@ -12,3 +12,5 @@ filters:
   min_words: 100
   max_words: 400
   max_revision_days: 180   # arXiv only: drop papers revised long after v1
+  require_fulltext: true   # only papers whose full text can be downloaded (arXiv v1 HTML,
+                           # PubMed Central open access); see scripts/fetch_fulltext.py
