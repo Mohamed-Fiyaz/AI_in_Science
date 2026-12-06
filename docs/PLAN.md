@@ -66,7 +66,7 @@ Goal: a small pipeline that runs end to end on ~20 abstracts. The pipeline matte
 - [x] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
 - [x] Pilot corpus: 10 CS + 10 biomed abstracts, half from 2020 and half from 2025. Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
 - [x] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
-- [~] Mini intervention (code done, needs API keys): 4 pre-2022 abstracts × 3 conditions × 2 models (gpt-oss-120b on Groq, Gemini Flash), to show that the benchmark design works
+- [x] Mini intervention (06.12., 24 outputs, 0 failures; AI Studio served `gemini-3.6-flash` for a `gemini-3.5-flash` request, so the served version is what gets reported): 4 pre-2022 abstracts × 3 conditions × 2 models (gpt-oss-120b on Groq, Gemini Flash), to show that the benchmark design works
 - [x] Pilot report script: feature table, 2020-vs-2025 comparison, original-vs-intervention comparison, 3–4 figures
 - [ ] Draft of milestone slides + short report from the pilot results (first draft, then refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.

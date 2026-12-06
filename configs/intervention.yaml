@@ -18,9 +18,9 @@ models:
   #   min_interval_s: 3
   # Google AI Studio. Verify the current Flash ID with:
   #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
-  # The exact version that answered is logged per output (model_version).
+  # Pinned to a version (no -latest alias on AI Studio). The served version is logged per output.
   - provider: google
-    model: gemini-flash-latest
+    model: gemini-3.5-flash         # pinned version; see --list-gemini-models
     min_interval_s: 7              # free tier allows ~10 requests/minute
 
 system: >-

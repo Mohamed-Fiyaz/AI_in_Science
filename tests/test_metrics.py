@@ -16,6 +16,10 @@ def test_tokenize_drops_digits_and_punctuation():
     ]
 
 
+def test_tokenize_normalises_unicode_hyphens():
+    assert tokenize("Q\u2011learning and Q-learning") == ["q-learning", "and", "q-learning"]
+
+
 def test_marker_rate_counts_stem_matches_per_thousand():
     tokens = tokenize("We delve into this intricate and pivotal problem")
     assert statistical.marker_rate(tokens) == pytest.approx(1000 * 3 / 8)

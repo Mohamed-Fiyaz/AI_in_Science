@@ -29,9 +29,14 @@ MARKER_STEMS = (
 # use, e.g. "navigat" (robot navigation) and "landscape" (loss/fitness landscape).
 
 
+# Unicode hyphens/apostrophes some LLMs emit (e.g. U+2011 in "Q\u2011learning") -> ASCII,
+# so typography does not change token counts.
+_NORMALISE = str.maketrans({"\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2019": "'"})
+
+
 def tokenize(text: str) -> list[str]:
     """Lower-cased word tokens (letters, inner hyphens/apostrophes; digits dropped)."""
-    return _TOKEN_RE.findall(text.lower())
+    return _TOKEN_RE.findall(text.lower().translate(_NORMALISE))
 
 
 def marker_rate(tokens: list[str], stems: Iterable[str] = MARKER_STEMS) -> float:

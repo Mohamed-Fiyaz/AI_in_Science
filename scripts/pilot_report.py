@@ -200,6 +200,13 @@ def main() -> None:
         meta = corpus.set_index("id")[["domain", "year"]]
         outputs = outputs.join(meta, on="orig_id").rename(columns={"text": "abstract"})
         outputs["id"] = outputs["orig_id"] + "|" + outputs["model"] + "|" + outputs["condition"]
+        # Label by the version that actually answered when it differs from the request
+        # (e.g. AI Studio served gemini-3.6-flash for a gemini-3.5-flash request).
+        served = outputs.groupby("model")["model_version"].agg(lambda v: sorted(set(v)))
+        outputs["requested_model"] = outputs["model"]
+        outputs["model"] = outputs["model"].map(
+            lambda m: served[m][0] if len(served[m]) == 1 else m
+        )
 
     cols = ["id", "orig_id", "domain", "year", "condition", "model", "abstract"]
     texts = pd.concat([orig[cols], outputs[cols]] if len(outputs) else [orig[cols]],
@@ -260,9 +267,9 @@ def main() -> None:
                md_table(summ), ""]  # fmt: skip
         usage = outputs.groupby("model")[["input_tokens", "output_tokens"]].sum().reset_index()
         md += ["## Token usage", "", md_table(usage), ""]
-        versions = outputs.groupby("model")["model_version"].unique().reset_index()
-        versions["model_version"] = versions["model_version"].map(", ".join)
-        md += ["## Model versions that answered", "", md_table(versions), ""]
+        versions = (outputs.groupby("requested_model")["model_version"].unique()
+                    .map(", ".join).reset_index(name="served by"))  # fmt: skip
+        md += ["## Requested vs. served model versions", "", md_table(versions), ""]
     else:
         md += ["## Intervention", "", "No intervention outputs yet. Run "
                "`scripts/run_intervention.py` and re-run this script.", ""]  # fmt: skip
