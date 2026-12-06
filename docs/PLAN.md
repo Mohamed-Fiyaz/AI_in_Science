@@ -34,12 +34,13 @@ The final code, documentation and presentation are hard requirements: if any is 
 | 26.11. 1:1 | **No citation analysis.** |
 | 26.11. 1:1 | WithdrarXiv (withdrawn arXiv papers) is a bonus, for later. |
 | 26.11. 1:1 | Next: pilot corpus (~20 papers), implement the metrics, specify the metrics in more detail (→ `docs/metrics.md`). |
-| 06.12. | **Peer reviews are out of scope.** The project covers papers (abstracts) only. |
+| 06.12. | **Peer reviews are out of scope.** The project covers scientific papers only. |
+| 06.12. | **RQ1 analyses full papers** (all prose sections, plus abstracts and introductions as separate levels), as in the kick-off and 1:1 slides. The AI-intervention benchmark stays on **abstracts**. Full text: arXiv v1 HTML and PubMed Central open access, so biomed is sampled from open-access papers only. |
 | 06.12. | LLMs for the benchmark: **free tiers only**. **Gemini Flash** (Google AI Studio) and **gpt-oss-120b** (OpenAI open-weight, served by Groq). A third family (Qwen 3.8 27B on Groq) runs on the same free key. Gemini's free tier allows only **20 requests/day per model**, so Gemini covers the pilot and a subset, not the full benchmark. |
 | 06.12. | Milestone deliverable = code + slides + short report. **Pilot results needed by Thu 10.12.** |
 
 Working assumptions (confirm at the next 1:1):
-- English-only, abstracts only, for the longitudinal corpus as well. Full text is out of scope.
+- English-only. Longitudinal corpus: full papers + abstracts; benchmark: abstracts.
 - Domains: arXiv CS (cs.CL, cs.LG, cs.CV, cs.AI…) and PubMed biomedicine.
 - Human baseline = papers with a first version submitted before 30.11.2022 (ChatGPT release).
 
@@ -59,24 +60,27 @@ The plan aims to finish about **two weeks before every official deadline**. Holi
 **Exit:** `pytest` runs, and `import aiscience` works in the notebook kernel.
 
 ### Phase 1: Pilot and intermediate milestone · 06.12.–13.12.
-Goal: a small pipeline that runs end to end on 56 abstracts (every year 2020–2026). The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
+Goal: a small pipeline that runs end to end on 56 papers (every year 2020–2026, abstracts and full texts). The pipeline matters more here than the results. **Pilot code and results by Thu 10.12.**, then slides and report by Sat 12.12.
 
 - [ ] **Before the 1:1 on 08.12.:** walk through `docs/metrics.md` and the pilot design with the supervisors. Get answers to the Open questions.
 - [x] `data/arxiv.py`: fetch abstracts by category and date range through the arXiv API, and record the v1 date and the last-version date
 - [x] `data/pubmed.py`: fetch abstracts by date and MeSH term through NCBI E-utilities
+- [x] `data/fulltext.py` + `scripts/fetch_fulltext.py`: full papers from arXiv v1 HTML and PMC open access, cleaned to prose sections (56/56 pilot papers, median 3,800 words)
 - [x] Pilot corpus: 4 CS + 4 biomed abstracts for each year 2020–2026 (56 total; extended from 2020/2025 only on 06.12.). Store them as Parquet with a fixed schema (`id, source, domain, category, year, v1_date, title, abstract`).
 - [x] `metrics/statistical.py`, `metrics/linguistic.py`, `metrics/semantic.py`: v0 of every metric in `docs/metrics.md`, with unit tests on toy texts
 - [x] Mini intervention (06.12.): 4–5 pre-ChatGPT abstracts × 3 conditions × 3 models (gpt-oss-120b and Qwen 3.8 27B on Groq, Gemini Flash), to show that the benchmark design works. Gemini is 2 outputs short (free-tier daily quota); a re-run tomorrow fills them in. AI Studio served `gemini-3.6-flash` for a `gemini-3.5-flash` request, so the served version is what gets reported
-- [x] Pilot report script: feature table, yearly trajectories and pre- vs. post-ChatGPT comparison, original-vs-intervention comparison, 3–4 figures
+- [x] Pilot report script: metrics at three text levels (abstract, full paper, introduction), yearly trajectories, pre- vs. post-ChatGPT comparison, original-vs-intervention comparison
+- [x] `docs/OVERVIEW.md` (guide to code, data and figures) and `docs/PROGRESS.md` (dated log)
 - [ ] Draft of milestone slides + short report from the pilot results (first draft, then refine), **ready Sat 12.12.**, submitted by 14.12. 10:00
 - [ ] Milestone presentation slides for 15.12.
 
 **Exit:** one command or notebook takes raw IDs to the metric table and figures. Submitted with more than a day to spare.
 
 ### Phase 2: Longitudinal corpus at scale · 16.12.–23.12.
-- [ ] Sampling frame: 2020–2026 × 2 domains × ~100 abstracts/year (≈1,400 total), stratified by subcategory (arXiv) or MeSH tree (PubMed) so topic mix stays constant across years
+- [ ] Sampling frame: 2020–2026 × 2 domains × ~100 papers/year (≈1,400 total, `require_fulltext: true`), stratified by subcategory (arXiv) or MeSH tree (PubMed) so topic mix stays constant across years
 - [ ] Filters: English, abstract length 100–400 words, no errata/retractions/editorials. For arXiv, take the **v1 abstract or exclude papers revised much later**: arXiv metadata holds the *latest* version, so a 2020 paper revised in 2024 may carry a polished abstract
-- [ ] Deduplication; record exclusion counts in a corpus card (`data/README.md`)
+- [ ] Full texts with `scripts/fetch_fulltext.py --corpus main` (~1,400 requests: ~70 min for arXiv at 3 s, a few minutes for PMC). Spot-check the cleaning on 10 papers per domain
+- [ ] Deduplication; record exclusion counts (incl. papers without full text) in a corpus card (`data/README.md`)
 - [ ] Freeze the corpus with a seed and a manifest of IDs (commit the manifest, not the data)
 - [ ] Register for the exam (by 27.12.)
 
@@ -118,7 +122,7 @@ Goal: a small pipeline that runs end to end on 56 abstracts (every year 2020–2
 ## 5. Open questions for the supervisors
 
 1. **Corpus size:** is ~100 abstracts/domain/year enough, or should the analysis aim for thousands (metadata dumps make that easy)?
-2. Abstracts only for the **longitudinal** corpus too, or full text eventually? Feasible option: one section (e.g. the introduction) from open-access full text (PMC OA subset; arXiv LaTeX sources), with the benchmark kept on abstracts.
+2. Full papers: is the PMC open-access restriction for biomed acceptable (open-access journals may differ from the rest)? Should methods sections be analysed separately, since their style is field-specific?
 3. Gemini's free tier is 20 requests/day: is Gemini on a subset enough, with gpt-oss and Qwen (Groq) carrying the full benchmark?
 
 ## 6. Risks
@@ -129,4 +133,5 @@ Goal: a small pipeline that runs end to end on 56 abstracts (every year 2020–2
 | LLM free-tier limits | Abstracts are short; ~150 abstracts × 3 conditions ≈ 600 requests per model (generate = 2). Groq handles that in a day; Gemini (20/day) only on a subset or spread over weeks |
 | "AI-like" vocabulary also comes from natural language drift | Compare against the pre-2022 trend extrapolation, not only the raw 2020 level |
 | Metric confounded by abstract length or topic | Length-robust measures (MATTR/MTLD), topic stratification, per-topic comparisons |
+| Full-text bias and cleaning errors | Biomed is open access only (state it as a limitation). arXiv HTML conversion fails for some papers: replace them from the same day and report the count. Spot-check cleaned text; unit tests cover the parsers |
 | Scope creep | Analysis freeze after Phase 4; stretch goals only after Phase 6 core is done |

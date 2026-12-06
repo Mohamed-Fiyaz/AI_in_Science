@@ -11,11 +11,11 @@ Seminar project NLP66, *Selected Topics in Data Science & MIR*, GippLab, Univers
 
 ## Approach
 
-- **Corpus:** English abstracts from arXiv (Computer Science) and PubMed (biomedicine), 2020–2026, topic-stratified per year.
+- **Corpus:** English papers from arXiv (Computer Science) and PubMed Central open access (biomedicine), 2020–2026, topic-stratified per year. Each paper is analysed as abstract, full text and introduction.
 - **Controlled benchmark:** pre-ChatGPT abstracts processed by several LLMs under three conditions (proofread, rewrite, generate). The original stays as the control.
 - **Metrics:** statistical (marker words, lexical diversity, distributional divergence), linguistic (sentence structure, readability, POS, passive voice) and semantic (embedding dispersion, convergence). Specification: [`docs/metrics.md`](docs/metrics.md).
 
-Plan and timeline: [`docs/PLAN.md`](docs/PLAN.md).
+Plan and timeline: [`docs/PLAN.md`](docs/PLAN.md). Guide to the code, data and figures: [`docs/OVERVIEW.md`](docs/OVERVIEW.md). Progress log: [`docs/PROGRESS.md`](docs/PROGRESS.md).
 
 ## Setup
 
@@ -32,7 +32,8 @@ Credentials go into a local `.env` file, which is never committed (see `.env.exa
 ## Running the pilot
 
 ```bash
-python scripts/build_corpus.py configs/pilot.yaml        # sample 56 abstracts, 2020-2026 (cached API calls)
+python scripts/build_corpus.py configs/pilot.yaml        # sample 56 papers, 2020-2026 (cached API calls)
+python scripts/fetch_fulltext.py --corpus pilot          # download and clean their full texts
 python scripts/run_intervention.py --corpus pilot        # AI conditions (needs API keys)
 python scripts/pilot_report.py --corpus pilot            # metrics, figures, summary tables
 ```

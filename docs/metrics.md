@@ -1,6 +1,10 @@
 # Metric Specification (v0)
 
-Every metric is computed **per abstract** and then aggregated per group (year × domain × topic, or condition × model). The same code runs on the longitudinal corpus and on the controlled benchmark, so the two can be compared directly.
+Every metric is computed **per text** and then aggregated per group (year × domain × topic, or condition × model). The same code runs on the longitudinal corpus and on the controlled benchmark, so the two can be compared directly.
+
+**Text levels.** The longitudinal corpus is measured at three levels of the same papers: `abstract`, `fulltext` (all prose sections joined) and `intro` (introduction-type sections). The benchmark uses abstracts only, so calibration (§4) transfers directly to the abstract level. For full text it is an approximation, to be checked against the abstract-level estimate.
+
+**Full-text cleaning** (`data/fulltext.py`). Kept: running prose of the body sections. Removed: title, abstract, references, figures, tables and captions, display math, footnotes, acknowledgements/funding/declarations, appendices, supplementary material. Inline math becomes the digit `0`, which the parser reads as a noun-like token and the lexical tokenizer ignores. Section types (intro, related, methods, results, discussion, conclusion, other) come from heading keywords.
 
 Implementation: `src/aiscience/metrics/` (`statistical.py`, `linguistic.py`, `semantic.py`). Tokens for statistical metrics are lower-cased words. Digits and punctuation are dropped.
 
@@ -34,6 +38,7 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
+| **Long texts** | MiniLM reads at most 256 word pieces. Full texts are split into chunks of ≤200 words (respecting paragraphs); chunk embeddings are averaged, weighted by length, and re-normalised (`embed_long`) | — | Averaging smooths a paper's internal variation; dispersion of full papers is therefore not comparable in size to that of abstracts. Compare within a level only |
 | **Content preservation** *(benchmark only)* | Cosine similarity of the intervention output to the original abstract | proofread > rewrite > generate | Sanity check that the conditions differ as intended |
 | **Within-topic dispersion** | Mean pairwise cosine distance among abstracts of the same topic and year | ↓ over time = **convergence** | Sensitive to sample size. Subsample to equal *n* per cell |
 | **Distance to human centroid** | Cosine distance to the 2020 same-topic centroid | ↑ after 2023 | Topic drift is a confound. Use the topic-stratified sample |
