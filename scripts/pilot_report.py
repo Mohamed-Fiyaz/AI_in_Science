@@ -259,9 +259,10 @@ def main() -> None:
     if len(outputs):
         # Compare models on the same abstracts: keep abstracts that every model has
         # processed under every condition (an older base abstract may lack some).
-        per_id = outputs.groupby("orig_id")[["model", "condition"]].nunique()
-        full = per_id[(per_id.model == outputs.model.nunique())
-                      & (per_id.condition == outputs.condition.nunique())].index  # fmt: skip
+        pairs = outputs.groupby("orig_id").apply(
+            lambda g: len(set(zip(g.model, g.condition, strict=True)))
+        )
+        full = pairs[pairs == outputs.model.nunique() * outputs.condition.nunique()].index
         outputs = outputs[outputs["orig_id"].isin(full)]
     if len(outputs):
         meta = corpus.set_index("id")[["domain", "year"]]
