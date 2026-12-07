@@ -14,7 +14,8 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 06.12.2026 | **First full-text result (pilot, n = 12 pre / 16 post per domain).** Full papers show the same post-ChatGPT directions as abstracts but larger, e.g. biomed marker words: Cliff's δ 0.55 (full text) vs 0.05 (abstract). |
 | 06.12.2026 | **CS 2026 shows 0 marker words in the abstract pilot.** Checked: real, not a bug. A larger sample (40 CS abstracts per year) confirms a drop: marker rate 1.9 (2022) → 4.4 (2024) → 4.8 (2025) → **1.1 (2026)** per 1k tokens, with non-overlapping CIs for 2025 vs 2026. Consistent with coevolution (authors and newer models avoid publicised words). Consequence: the frozen list is never used alone, and Phase 3 derives a data-driven list from current models (`docs/metrics.md` §6). |
 
+| 07.12.2026 | **Pilot complete.** Gemini outputs filled in after the daily quota reset: 4 abstracts × 3 conditions × 3 models, all successful. The report now compares models only on abstracts that every model processed (n = 4 per model). |
+
 ## Next
 - 08.12. 1:1: corpus size, Gemini on a subset only, full-text design (open-access bias, sections).
-- 10.12. pilot complete (Gemini outputs for the 2 new biomed abstracts after the quota resets).
 - 12.12. milestone slides and short report drafted; submission 14.12. 10:00.

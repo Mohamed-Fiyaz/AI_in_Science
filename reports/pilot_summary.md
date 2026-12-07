@@ -161,12 +161,12 @@ Sections by type:
 
 | model | condition | marker_rate | mattr | sent_len_mean | flesch_kincaid_grade | passive_rate | noun_verb_ratio | similarity |
 |---|---|---|---|---|---|---|---|---|
-| gemini-3.6-flash | generate | 5.38 | 0.0682 | 1.6 | 3.69 | -0.237 | 0.241 | 0.91 |
-| gemini-3.6-flash | proofread | 0 | 0.00405 | 0.103 | -0.00496 | 0 | 0.187 | 0.998 |
-| gemini-3.6-flash | rewrite | 4.81 | 0.0639 | 1.1 | 2.24 | -0.0738 | 0.146 | 0.98 |
-| openai/gpt-oss-120b | generate | 4.59 | 0.091 | -0.0196 | 1.54 | -0.255 | -0.286 | 0.884 |
-| openai/gpt-oss-120b | proofread | 0.0554 | 0.000358 | 0.5 | 0.388 | 0.0112 | 0.0806 | 0.997 |
-| openai/gpt-oss-120b | rewrite | -0.175 | 0.0373 | -1.55 | 1.18 | -0.212 | -0.371 | 0.958 |
+| gemini-3.6-flash | generate | 2.72 | 0.0671 | 0.211 | 3.37 | -0.332 | -0.7 | 0.909 |
+| gemini-3.6-flash | proofread | 0 | 0.00247 | 0.0774 | 0.00839 | 0 | 0.14 | 0.998 |
+| gemini-3.6-flash | rewrite | 6.03 | 0.0324 | 0.283 | 2.06 | -0.121 | -0.0252 | 0.977 |
+| openai/gpt-oss-120b | generate | 4.16 | 0.0922 | -0.428 | 1.36 | -0.294 | -0.452 | 0.888 |
+| openai/gpt-oss-120b | proofread | 0.0692 | -0.00146 | 0.825 | 0.428 | 0.014 | 0.124 | 0.997 |
+| openai/gpt-oss-120b | rewrite | -0.219 | 0.0338 | -2.34 | 1.06 | -0.311 | -0.482 | 0.958 |
 | qwen/qwen3.8-27b | generate | 6.58 | 0.0856 | -1.57 | 2.96 | -0.31 | -0.269 | 0.868 |
 | qwen/qwen3.8-27b | proofread | 0.017 | 0.00215 | -0.125 | -0.000894 | 0 | 0.113 | 0.999 |
 | qwen/qwen3.8-27b | rewrite | 4.09 | 0.0241 | -1.31 | 0.853 | -0.144 | -0.186 | 0.984 |
@@ -175,8 +175,8 @@ Sections by type:
 
 | model | input_tokens | output_tokens |
 |---|---|---|
-| gemini-3.6-flash | 1.61e+03 | 1.32e+03 |
-| openai/gpt-oss-120b | 4.84e+03 | 4.5e+03 |
+| gemini-3.6-flash | 3.07e+03 | 2.44e+03 |
+| openai/gpt-oss-120b | 3.85e+03 | 3.43e+03 |
 | qwen/qwen3.8-27b | 3.26e+03 | 2.8e+03 |
 
 ## Requested vs. served model versions

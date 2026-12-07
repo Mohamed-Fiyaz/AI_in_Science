@@ -257,6 +257,13 @@ def main() -> None:
             outputs["orig_id"].isin(corpus["id"])
         ]  # outputs of the current corpus only
     if len(outputs):
+        # Compare models on the same abstracts: keep abstracts that every model has
+        # processed under every condition (an older base abstract may lack some).
+        per_id = outputs.groupby("orig_id")[["model", "condition"]].nunique()
+        full = per_id[(per_id.model == outputs.model.nunique())
+                      & (per_id.condition == outputs.condition.nunique())].index  # fmt: skip
+        outputs = outputs[outputs["orig_id"].isin(full)]
+    if len(outputs):
         meta = corpus.set_index("id")[["domain", "year"]]
         outputs = outputs.join(meta, on="orig_id").rename(columns={"text": "abstract"})
         outputs["id"] = outputs["orig_id"] + "|" + outputs["model"] + "|" + outputs["condition"]
