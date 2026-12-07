@@ -14,7 +14,8 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 06.12.2026 | **First full-text result (pilot, n = 12 pre / 16 post per domain).** Full papers show the same post-ChatGPT directions as abstracts but larger, e.g. biomed marker words: Cliff's δ 0.55 (full text) vs 0.04 (abstract). |
 | 06.12.2026 | **CS 2026 shows 0 marker words in the abstract pilot.** Checked: real, not a bug. A larger sample (40 CS abstracts per year) confirms a drop: marker rate 1.9 (2022) → 4.4 (2024) → 4.8 (2025) → **1.1 (2026)** per 1k tokens, with non-overlapping CIs for 2025 vs 2026. Consistent with coevolution (authors and newer models avoid publicised words). Consequence: the frozen list is never used alone, and the full benchmark derives a data-driven list from current models (`docs/metrics.md` §6). |
 | 07.12.2026 | **Pilot complete.** Gemini outputs filled in after the daily quota reset: 4 abstracts × 3 conditions × 3 models, all successful. The report now compares models only on abstracts that every model processed (n = 4 per model). |
+| 07.12.2026 | **Benchmark extended to every pre-ChatGPT pilot abstract** (23 papers × 3 conditions × 3 models). gpt-oss and Qwen are complete. Gemini continues daily within its 20-requests/day free tier; the runner now stops a model cleanly when its daily quota is used up. |
 
 ## Next
-- AI conditions on every pre-ChatGPT pilot abstract (23 papers); Gemini completes over a few days at its free-tier limit.
+- Gemini outputs for the remaining pre-ChatGPT abstracts (daily), then update the benchmark results in `PILOT.md`.
 - Full longitudinal corpus (~1,400 papers with full text), then the full benchmark and calibration.

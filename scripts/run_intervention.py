@@ -1,5 +1,6 @@
 """Apply the AI-intervention conditions to pre-ChatGPT abstracts of a corpus.
 
+    .venv/bin/python scripts/run_intervention.py --corpus pilot   # all pre-ChatGPT abstracts
     .venv/bin/python scripts/run_intervention.py --corpus pilot --per-domain 2
     .venv/bin/python scripts/run_intervention.py --list-gemini-models
     .venv/bin/python scripts/run_intervention.py --list-groq-models
@@ -23,18 +24,29 @@ ROOT = Path(__file__).resolve().parents[1]
 KEYS = {"groq": "GROQ_API_KEY", "google": "GEMINI_API_KEY"}
 
 
-def select_base(corpus: pd.DataFrame, per_domain: int, seed: int) -> pd.DataFrame:
-    """Pick pre-ChatGPT abstracts, balanced by domain, deterministically."""
+def select_base(corpus: pd.DataFrame, per_domain: int | None, seed: int) -> pd.DataFrame:
+    """Pre-ChatGPT abstracts (certainly human-written), deterministically.
+
+    ``per_domain=None`` takes all of them; a number takes a random, domain-balanced
+    subset (useful when a model's free tier allows only a few requests per day).
+    """
     human = corpus[corpus["last_date"] < pd.Timestamp(CHATGPT_RELEASE)]
     shuffled = human.sort_values("id").sample(frac=1, random_state=seed)
-    return shuffled.groupby("domain").head(per_domain).sort_values(["domain", "id"])
+    if per_domain is not None:
+        shuffled = shuffled.groupby("domain").head(per_domain)
+    return shuffled.sort_values(["domain", "id"])
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--corpus", default="pilot")
     parser.add_argument("--config", type=Path, default=ROOT / "configs" / "intervention.yaml")
-    parser.add_argument("--per-domain", type=int, default=2)
+    parser.add_argument(
+        "--per-domain",
+        type=int,
+        default=None,
+        help="random subset per domain (default: all pre-ChatGPT abstracts)",
+    )
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--only", choices=sorted(KEYS), help="run a single provider")
     parser.add_argument("--list-gemini-models", action="store_true")

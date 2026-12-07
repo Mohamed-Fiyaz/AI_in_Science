@@ -14,7 +14,7 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 - **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
-  - A controlled experiment: 4 pre-ChatGPT abstracts × 3 AI conditions × 3 LLMs = 36 AI texts, with no failed calls.
+  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier, so it completes over a few days; the results below cover the first 4 abstracts, processed by all three models, and are updated once Gemini is done.
 - **Main observations** (directions only; *n* is too small for claims):
   1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread 0.998 > rewrite 0.96–0.98 > generate 0.87–0.91.
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
@@ -68,7 +68,7 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
 
 ### 2.5 Controlled AI experiment (benchmark)
 
-- **Base texts:** 4 abstracts from 2020–2022 (2 CS, 2 biomed), chosen at random from the pilot corpus.
+- **Base texts:** every pilot abstract first published before ChatGPT's release: 23 (12 CS, 11 biomed; one biomed paper from 2022 appeared after 30.11.2022). Models are compared only on abstracts that all of them have processed.
 - **Conditions** (prompts in `configs/intervention.yaml`; the original abstract is the control):
   - **proofread:** fix grammar, spelling and punctuation only.
   - **rewrite:** improve clarity, flow and style; keep every claim, method, number and result.
@@ -184,8 +184,8 @@ This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words
 ## 5. Limitations
 
 **Of the pilot specifically**
-- **Very small samples:** 4 papers per domain and year, and 4 abstracts per model. No effect is statistically established; the confidence intervals are wide, and single papers move yearly means (e.g. the CS 2026 marker rate).
-- **Benchmark overlap:** in the pilot, the 4 benchmark abstracts also belong to the 56 longitudinal papers. The full study keeps them in separate sets.
+- **Very small samples:** 4 papers per domain and year, and at most 23 benchmark abstracts. No effect is statistically established; the confidence intervals are wide, and single papers move yearly means (e.g. the CS 2026 marker rate).
+- **Benchmark overlap:** in the pilot, the benchmark abstracts are the pre-ChatGPT papers of the longitudinal sample. The full study keeps them in separate sets.
 - **Only 2 topics per domain** (cs.CL/cs.LG; cancer/cardiovascular). The results may not generalise to other fields.
 
 **Of the design** (to be addressed or stated in the final report)
