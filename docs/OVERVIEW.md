@@ -1,6 +1,6 @@
 # Repository overview
 
-This guide covers what every part of the repository does, which data it produces, and how to read each figure. For the schedule see [`PLAN.md`](PLAN.md). Metric definitions are in [`metrics.md`](metrics.md), and the dated project log is in [`PROGRESS.md`](PROGRESS.md).
+This guide covers what every part of the repository does, which data it produces, and how to read each figure. For the schedule see [`PLAN.md`](PLAN.md). Metric definitions are in [`metrics.md`](metrics.md), the dated project log is in [`PROGRESS.md`](PROGRESS.md), and the full pilot write-up is in [`MILESTONE.md`](MILESTONE.md).
 
 The project answers two questions:
 - **RQ1:** how have the statistical, linguistic and semantic characteristics of *scientific papers* changed from 2020 to 2026?
@@ -100,7 +100,7 @@ Yearly mean of six key metrics per domain, 2020–2026. The dashed line marks Ch
 ### `pilot_levels.png`
 Cliff's δ between post- and pre-ChatGPT papers for each metric, comparing abstracts (blue) with full papers (orange) of the *same* papers.
 - **How to read:** δ ranges from −1 to 1. Values above 0 mean the metric is higher after ChatGPT; 0.33 counts as a medium effect and 0.47 as large.
-- **Currently:** full papers show the same directions as abstracts, but larger (biomed marker words: δ 0.55 vs 0.05). This supports analysing full papers.
+- **Currently:** full papers show the same directions as abstracts, but larger (biomed marker words: δ 0.55 vs 0.04). This supports analysing full papers.
 
 ![](../reports/figures/pilot_levels.png)
 

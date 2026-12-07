@@ -30,9 +30,9 @@ This project takes a measurement approach instead of detection. It tracks how th
 
 The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and 3 LLMs. It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
 
-- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite ≈ 0.97, generate ≈ 0.88.
+- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite ≈ 0.97, generate ≈ 0.89.
 - **Rewriting and generation move the metrics in the same directions as real papers after 2022:** more marker words, higher lexical diversity and reading grade, less passive voice. Proofreading changes almost nothing.
-- **Full papers show the post-ChatGPT shift more clearly than abstracts.** For example, the biomedical marker-word effect is Cliff's δ = 0.55 in full text vs 0.05 in abstracts.
+- **Full papers show the post-ChatGPT shift more clearly than abstracts.** For example, the biomedical marker-word effect is Cliff's δ = 0.55 in full text vs 0.04 in abstracts.
 - **Marker words are unreliable on their own.** In a larger check (40 CS abstracts per year), their rate rose from 1.9 per 1,000 tokens (2022) to 4.8 (2025), then fell back to 1.1 in 2026. This is consistent with authors and newer models avoiding publicised words, so the project combines many metrics instead of relying on vocabulary.
 
 ![Change after ChatGPT in abstracts vs. full papers](reports/figures/pilot_levels.png)
@@ -103,6 +103,7 @@ data/           local data (git-ignored; rebuilt by the scripts)
 | [`docs/metrics.md`](docs/metrics.md) | Metric definitions, expected direction under AI assistance, caveats |
 | [`docs/PLAN.md`](docs/PLAN.md) | Phases, deadlines and open questions |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Dated log of decisions and findings |
+| [`docs/MILESTONE.md`](docs/MILESTONE.md) | Pilot study in full: design, results, limitations, pending work, milestone material |
 
 ## Data sources and terms
 
