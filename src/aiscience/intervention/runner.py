@@ -42,6 +42,17 @@ def _done_keys(out_path: Path) -> set[tuple[str, str, str]]:
     return keys
 
 
+def is_daily_quota_error(exc: Exception) -> bool:
+    """True if a provider refused because a *daily* free-tier quota is used up.
+
+    Further calls to that model would fail until the quota resets, so the runner
+    stops the model and the next run resumes it. Per-minute limits are not
+    matched here; the providers' own retries handle those.
+    """
+    msg = str(exc)
+    return "RESOURCE_EXHAUSTED" in msg and "PerDay" in msg
+
+
 def run_one(row: pd.Series, condition: str, model_cfg: dict, cfg: dict, call: Callable) -> dict:
     """Apply one condition to one abstract with one model; return the output record."""
     system = cfg["system"]
@@ -87,16 +98,18 @@ def run(
         call = providers[model_cfg["provider"]]
         # Free tiers allow only a few requests per minute; one "call" may be 2 requests.
         interval = float(model_cfg.get("min_interval_s", 0))
+        quota_hit = False
         for _, row in abstracts.iterrows():
             for condition in conditions:
                 key = (row["id"], condition, model_cfg["model"])
-                if key in done:
+                if key in done or quota_hit:
                     continue
                 if interval:
                     time.sleep(interval * (2 if condition == "generate" else 1))
                 try:
                     record = run_one(row, condition, model_cfg, cfg, call)
                 except Exception as exc:  # keep going; the failed record is retried next run
+                    quota_hit = is_daily_quota_error(exc)
                     record = {
                         "orig_id": row["id"],
                         "condition": condition,
@@ -107,6 +120,8 @@ def run(
                     f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 status = record.get("error") or record.get("stop_reason")
                 log(f"{model_cfg['model']:<22} {condition:<9} {row['id']:<22} {status}")
+                if quota_hit:
+                    log(f"{model_cfg['model']}: daily quota used up; re-run later to continue")
     return load_outputs(out_path)
 
 

@@ -70,3 +70,19 @@ def test_groq_strips_inline_reasoning():
     from aiscience.intervention.providers import _THINK_RE
 
     assert _THINK_RE.sub("", "<think>plan\nsteps</think>\nThe abstract.").strip() == "The abstract."
+
+
+def test_run_stops_a_model_when_its_daily_quota_is_used_up(tmp_path):
+    calls = []
+
+    def quota_provider(model, system, prompt, effort=None):
+        calls.append(prompt)
+        raise RuntimeError("429 RESOURCE_EXHAUSTED GenerateRequestsPerDayPerProjectPerModel")
+
+    cfg = runner.load_config(CFG_PATH)
+    cfg["models"] = [{"provider": "fake", "model": "m"}]
+    out = tmp_path / "o.jsonl"
+    runner.run(ABSTRACTS, cfg, out, providers={"fake": quota_provider}, log=lambda _: None)
+    assert len(calls) == 1  # no further calls after the daily quota error
+    assert runner.is_daily_quota_error(RuntimeError("RESOURCE_EXHAUSTED ...PerDay..."))
+    assert not runner.is_daily_quota_error(RuntimeError("429 PerMinute"))
