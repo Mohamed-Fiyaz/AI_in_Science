@@ -9,7 +9,7 @@ Metrics are computed at three text levels: ``abstract``, ``fulltext`` (all
 prose sections) and ``intro`` (introduction-type sections). Writes:
   data/processed/<corpus>_metrics.parquet   per-text metric table with a ``level`` column
   reports/figures/<corpus>_*.png            figures
-  reports/<corpus>_summary.md               tables for slides and report
+  reports/<corpus>_summary.md               summary tables
 """
 
 import argparse

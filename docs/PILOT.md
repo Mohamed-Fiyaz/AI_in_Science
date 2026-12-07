@@ -1,12 +1,10 @@
-# Pilot study and intermediate milestone
+# Pilot study
 
-This document collects everything about the pilot study (07.12.2026) and the material for the intermediate milestone:
+This document describes the pilot study in full:
 - the design and how the papers were chosen,
 - every result with its numbers,
-- what the pilot changed in the plan,
-- limitations and pending work,
-- slide-by-slide content for the presentation (15.12.),
-- a draft of the short report (submission 14.12., 10:00).
+- what the pilot changed in the study design,
+- limitations and next steps.
 
 All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_report.py`. Figures are in `reports/figures/`.
 
@@ -14,8 +12,7 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 ## 1. Summary
 
-- **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. This is what the supervisors asked for on 26.11.: a ~20-paper pilot, implemented metrics and a detailed metric specification.
-- **Scale.**
+- **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
   - A controlled experiment: 4 pre-ChatGPT abstracts × 3 AI conditions × 3 LLMs = 36 AI texts, with no failed calls.
 - **Main observations** (directions only; *n* is too small for claims):
@@ -23,7 +20,7 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
   3. Full papers show the post-ChatGPT shift more clearly than abstracts. In CS, the reading-grade effect is Cliff's δ = 0.83 in full text vs 0.27 in abstracts; in biomed, the marker-word effect is 0.55 vs 0.04.
   4. Marker words alone are unreliable. In a larger sample of CS abstracts, their rate rose until 2025 and then fell back to below the 2022 level in 2026.
-- **Status.** The pilot is complete and reproducible with four commands. The slides and short report are drafted below.
+- **Status.** The pilot is complete and reproducible with four commands (see the README).
 
 ---
 
@@ -171,13 +168,13 @@ This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words
 
 ---
 
-## 4. What the pilot changed in the plan
+## 4. What the pilot changed in the study design
 
 | Finding | Consequence |
 |---|---|
 | Full text is more sensitive than abstracts | RQ1 analyses full papers (plus abstract and introduction as separate levels); the benchmark stays on abstracts |
 | Only open-access biomed papers can be downloaded | Biomed is sampled from the PubMed Central open-access subset |
-| Marker words fall back in 2026; topic words cause false hits (*speech enhancement*) | Marker words are never used alone. Phase 3 derives a data-driven word list from the current models' outputs and reports it next to the frozen list |
+| Marker words fall back in 2026; topic words cause false hits (*speech enhancement*) | Marker words are never used alone. The full benchmark derives a data-driven word list from the current models' outputs and reports it next to the frozen list |
 | Gemini's free tier allows only 20 requests/day | gpt-oss and Qwen (Groq) carry the full benchmark; Gemini runs on a subset |
 | Model aliases change silently (3.5 requested, 3.6 served) | The served version is logged and reported per output |
 | Domains separate in embedding space | Convergence is measured within domain and topic |
@@ -205,107 +202,12 @@ This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words
 
 ---
 
-## 6. Pending work
-
-| Task | Due | Phase |
-|---|---|---|
-| 1:1 with supervisors: corpus size, Gemini on a subset, open-access restriction, methods sections | **08.12.** | 1 |
-| Finalise milestone slides and short report from this document | draft **12.12.**, submit **14.12. 10:00** | 1 |
-| Rehearse the talk (the kick-off feedback asked for shorter delivery) | before **15.12.** | 1 |
-| Exam registration | by **27.12.** | – |
-| Full longitudinal corpus: ~100 papers per domain and year (~1,400), topic-stratified, with full texts; corpus card with exclusion counts | 16.–23.12. | 2 |
-| Full benchmark: ~100–150 held-out pre-ChatGPT abstracts × 3 conditions; gpt-oss and Qwen on all, Gemini on a subset; data-driven marker list | 24.12.–06.01. | 3 |
-| Composite AI-presence score, calibration (false-positive rate on held-out human papers), yearly estimates with CIs, convergence within topics | 07.–17.01. | 4 |
-| 1:1 with first results | 12.01. | 4 |
-| Final presentation: draft to supervisors | 22.01. (deadline 25.01.), upload 01.02. | 5 |
-| Code cleanup + 4-page documentation | by 31.03.2027 | 6 |
-
-Smaller open items: optional analysis notebook; a licence for the public repository.
-
 ---
 
-## 7. Slide content (milestone presentation, 15.12.)
+## 6. Next steps
 
-About 10 minutes, one message per slide; adjust to the slot length the course sets. The speaker notes are kept short on purpose (the kick-off ran over time).
+1. **Full longitudinal corpus:** about 100 papers per domain and year (≈ 1,400), stratified by topic, all with full text. A corpus card records exclusion counts.
+2. **Full benchmark:** 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus, under all three conditions. gpt-oss and Qwen run on all of them, Gemini on a subset. A data-driven marker list is derived from the outputs.
+3. **Calibration:** combine the metrics that respond consistently to AI into an interpretable score. Measure its false-positive rate on held-out human papers, then estimate AI influence per year and domain with confidence intervals.
+4. **Convergence:** semantic dispersion within domain and topic over time.
 
-**Slide 1: Title**
-- *Characterizing the use, influence and impact of AI in Science: pilot study and next steps*
-- Name, programme, supervisors, date.
-
-**Slide 2: Recap: problem and questions**
-- LLMs are widely used to write papers, but detectors disagree and flag edited human text.
-- Approach: measure how papers change over time, and calibrate those changes with a controlled AI experiment.
-- RQ1 (longitudinal), RQ2 (controlled), RQ3 (calibration), in one line each.
-- *Note:* 30 seconds; the supervisors know this.
-
-**Slide 3: What changed since the 1:1** (answers to the feedback)
-- Pilot built and run end to end (requested: ~20 papers → done with 56).
-- Metric specification written (`docs/metrics.md`).
-- Scope decisions: full papers for RQ1, abstracts for the benchmark; no citations, no peer reviews; free-tier LLMs.
-
-**Slide 4: Pilot design**
-- Visual: pipeline diagram (selection → full text → metrics → report; benchmark branch).
-- 56 papers: 4 CS + 4 biomed per year, 2020–2026; arXiv cs.CL/cs.LG, PubMed cancer/cardiovascular.
-- Each paper analysed as abstract, full text and introduction.
-- Benchmark: 4 pre-ChatGPT abstracts × proofread / rewrite / generate × gpt-oss, Qwen, Gemini.
-
-**Slide 5: How papers are selected** (the kick-off asked for concreteness)
-- One random paper per random day of the year, so the sample spreads over the year.
-- Filters: primary category / MeSH topic; research articles only; abstract length 100–400 words; full text available.
-- arXiv versioning: use v1 and drop papers revised after ChatGPT.
-- Reproducible: fixed seed and committed ID list.
-
-**Slide 6: Result 1: the AI conditions form a ladder**
-- Visual: `pilot_preservation.png`.
-- Similarity to the original: proofread 0.998 > rewrite ≈ 0.97 > generate ≈ 0.89, for all three models.
-- *Message:* the conditions span light to heavy AI involvement, which the calibration needs.
-
-**Slide 7: Result 2: what AI changes**
-- Visual: `pilot_intervention.png` (or the table from §3.2).
-- Rewrite/generate: more marker words, higher lexical diversity and grade, less passive voice. Proofread: no change.
-- Sentence length and noun/verb ratio are inconsistent, so they are weaker metrics.
-
-**Slide 8: Result 3: real papers move the same way, and full text shows it more clearly**
-- Visual: `pilot_levels.png`.
-- Same four metrics shift after 2022; the effects are larger in full text (CS grade δ 0.83 vs 0.27; biomed marker words δ 0.55 vs 0.04).
-- *Caveat on the slide:* n = 12 vs 16 per domain, so these are directions only.
-
-**Slide 9: Result 4: marker words are not enough**
-- Visual: the table from §3.4 (or a small bar chart of rate per year with CIs).
-- Rate rose 2022 → 2025, then fell to 1.1 per 1k tokens in 2026, below 2022.
-- *Message:* authors and models adapt (coevolution), so combining metrics is necessary. This supports the project's design.
-
-**Slide 10: Limitations and lessons**
-- Small n; no ground truth; model mismatch; open-access bias; style drift unrelated to AI.
-- Lessons: log the served model version; build a data-driven word list; measure convergence within topics.
-
-**Slide 11: Next steps and timeline**
-- Visual: phase timeline.
-- Full corpus (~1,400 papers) by 23.12.; full benchmark by 06.01.; calibration and analysis by 17.01.; final presentation 25.01.
-- Questions for the supervisors (open-access restriction; Gemini on a subset; corpus size).
-
----
-
-## 8. Short report (draft)
-
-> **Characterizing the use, influence and impact of AI in Science: intermediate report**
->
-> **Motivation.** Since the release of ChatGPT in November 2022, researchers increasingly use large language models (LLMs) to edit and draft scientific papers. Detecting such use in individual papers is unreliable: detectors disagree, misclassify carefully edited human text, and depend on vocabulary that authors learn to avoid. This project therefore measures how scientific writing changes at the corpus level and calibrates those changes with a controlled experiment. It asks how statistical, linguistic and semantic characteristics of papers changed from 2020 to 2026 (RQ1), how AI proofreading, rewriting and generation change the same characteristics (RQ2), and how much AI influence can be estimated from these signals (RQ3).
->
-> **Pilot design.** The pilot validates the full pipeline on 56 papers: four computer-science papers (arXiv cs.CL and cs.LG) and four biomedical papers (PubMed, MeSH *Neoplasms* and *Cardiovascular Diseases*) for every year from 2020 to 2026. Papers are drawn by choosing random days of each year and one random eligible paper per day. Only original research articles with 100–400-word abstracts and an available full text qualify: the first arXiv version, or the PubMed Central open-access copy. For arXiv, papers revised after ChatGPT although written before it are excluded, because arXiv serves the latest version. Full texts are reduced to running prose (no references, figures, tables, equations or appendices) and analysed alongside the abstract and the introduction. For the controlled experiment, four pre-ChatGPT abstracts were proofread, rewritten, or regenerated from extracted key facts by three LLM families (gpt-oss-120b, Qwen 3.8 27B, Gemini Flash), with full provenance logged. Metrics cover vocabulary (an LLM marker-word list, lexical diversity), syntax and style (sentence length, readability, passive voice, part-of-speech profile) and semantics (sentence-embedding similarity and dispersion). Effects are reported as Cliff's δ.
->
-> **Results.** The three AI conditions form the intended gradient of intervention strength: similarity to the original is 0.998 for proofreading, 0.96–0.98 for rewriting and 0.87–0.91 for generation. Rewriting and generation consistently increase marker words, lexical diversity and reading grade and reduce passive voice, while proofreading changes almost nothing. Real papers published after ChatGPT differ from earlier ones in the same four directions. The differences are larger in full texts than in abstracts (e.g. CS reading grade: δ = 0.83 vs 0.27; biomedical marker words: δ = 0.55 vs 0.04), which supports analysing full papers. A larger diagnostic sample of 40 CS abstracts per year shows that the marker-word rate rose from 1.9 per 1,000 tokens in 2022 to 4.8 in 2025, but fell to 1.1 in 2026. This is consistent with authors and models adapting to publicised "AI words", and shows why a vocabulary list alone cannot track AI influence.
->
-> **Limitations.** With four papers per domain and year, the pilot establishes directions, not effects. There is no ground truth for which papers used AI, so estimates depend on how well the benchmark conditions resemble real use, and the free models differ from those most authors used. Biomedical full texts are limited to open-access papers, and changes in writing style also have causes other than AI.
->
-> **Next steps.** The full study scales the corpus to about 100 papers per domain and year with topic stratification, extends the benchmark to 100–150 held-out abstracts, derives a data-driven marker list from current models, and combines the responsive metrics into a calibrated, interpretable AI-presence estimate with false-positive rates on held-out human papers.
-
----
-
-## 9. Questions for the supervisors (1:1, 08.12.)
-
-1. **Corpus size:** is ~100 papers per domain and year enough, or should the study aim for more?
-2. **Open access:** is restricting biomedical full texts to the PMC open-access subset acceptable?
-3. **Sections:** should methods sections be analysed separately or excluded, since their style is field-specific?
-4. **Models:** is it acceptable for gpt-oss and Qwen to carry the full benchmark, with Gemini on a subset (free-tier limit of 20 requests per day)?
-5. **Milestone format:** slot length and the expected length of the short report.

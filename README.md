@@ -101,9 +101,8 @@ data/           local data (git-ignored; rebuilt by the scripts)
 |---|---|
 | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) | What every module, script and data file does; how to read each figure |
 | [`docs/metrics.md`](docs/metrics.md) | Metric definitions, expected direction under AI assistance, caveats |
-| [`docs/PLAN.md`](docs/PLAN.md) | Phases, deadlines and open questions |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Dated log of decisions and findings |
-| [`docs/MILESTONE.md`](docs/MILESTONE.md) | Pilot study in full: design, results, limitations, pending work, milestone material |
+| [`docs/PILOT.md`](docs/PILOT.md) | The pilot study in full: design, paper selection, results, limitations |
 
 ## Data sources and terms
 

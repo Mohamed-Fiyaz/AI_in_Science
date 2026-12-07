@@ -14,4 +14,4 @@ from the ID manifests in `configs/` with the collection scripts.
 Column descriptions: `docs/OVERVIEW.md` §4.
 
 A corpus card (sources, filters, exclusion counts, per-year/per-domain counts)
-is added here once the longitudinal corpus is frozen (Phase 2).
+is added here once the longitudinal corpus is frozen (full study).

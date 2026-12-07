@@ -1,4 +1,4 @@
-# Controlled AI-intervention benchmark (docs/PLAN.md, Phase 3; pilot in Phase 1).
+# Controlled AI-intervention benchmark (see docs/PILOT.md for the pilot run).
 # Changing a prompt changes its prompt_id (content hash), which is stored with every output.
 
 models:

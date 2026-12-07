@@ -8,14 +8,14 @@ Every metric is computed **per text** and then aggregated per group (year × dom
 
 Implementation: `src/aiscience/metrics/` (`statistical.py`, `linguistic.py`, `semantic.py`). Tokens for statistical metrics are lower-cased words. Digits and punctuation are dropped.
 
-Columns: what it measures · how it is computed · expected direction under AI assistance (hypothesis, to be tested in Phase 3) · caveats.
+Columns: what it measures · how it is computed · expected direction under AI assistance (hypothesis, to be tested in the full benchmark) · caveats.
 
 ## 1. Statistical (lexical distribution)
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
 | **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 36 stems, prefix-matched. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
-| **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it in Phase 4, not in the pilot |
+| **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it on the full corpus, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
 | **Perplexity** *(optional, not in the pilot)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
@@ -44,11 +44,11 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 | **Distance to human centroid** | Cosine distance to the 2020 same-topic centroid | ↑ after 2023 | Topic drift is a confound. Use the topic-stratified sample |
 | **Projection on the AI direction** | Project the embedding onto (AI-condition centroid − human centroid), learned on the benchmark | ↑ after 2023 | Learn on the benchmark, apply to the longitudinal corpus, and never mix the two sets |
 
-## 4. Composite AI-presence score and calibration (Phase 4)
+## 4. Composite AI-presence score and calibration (full study)
 
-1. **Select** the metrics that respond monotonically to intervention strength and are stable across model families (Phase 3 results).
+1. **Select** the metrics that respond monotonically to intervention strength and are stable across model families (full-benchmark results).
 2. **Standardise** each metric against the pre-2022 human distribution (z-scores).
-3. **Combine** with a simple, interpretable model: a logistic regression or linear discriminant between `original` and AI conditions on the benchmark. Report the coefficients, because a black-box detector is what the kick-off criticised.
+3. **Combine** with a simple, interpretable model: a logistic regression or linear discriminant between `original` and AI conditions on the benchmark. Report the coefficients: the score must stay interpretable, not a black-box detector.
 4. **Calibrate:**
    - *False-positive rate:* the share of held-out pre-2022 human abstracts that score above the threshold.
    - *Synthetic bounds:* the score distribution under `proofread` (lower bound of detectable AI presence) and under `generate` (upper bound).
@@ -62,7 +62,7 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 
 ## 6. Pilot observations (10.12.)
 
-- **Marker words carry topic confounds.** In the pilot, 2 of the 17 matches in 2025 came from topic terms, not style: *enhancement* in a speech-enhancement paper, and *comprehensive* in a paper title. The `v0` list stays frozen for comparability. Phase 3 derives a data-driven list from the benchmark (words whose frequency rises from original to AI output), and Phase 4 compares within topics.
+- **Marker words carry topic confounds.** In the pilot, 2 of the 17 matches in 2025 came from topic terms, not style: *enhancement* in a speech-enhancement paper, and *comprehensive* in a paper title. The `v0` list stays frozen for comparability. The full benchmark derives a data-driven list from the benchmark (words whose frequency rises from original to AI output), and the full analysis compares within topics.
 - The embedding space separates the two domains along the first principal component, so the semantic metrics capture topic as intended. Convergence must therefore be measured *within* domain and topic.
 - **Marker words fall back in 2026 (CS).** The pilot's 2026 CS abstracts had no marker words at all. A larger independent sample (`scripts/check_markers.py`, 40 CS abstracts per year from cs.CL + cs.LG, seed 7) confirms a real drop, not 4-paper noise:
 
@@ -73,5 +73,5 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
   | 2025 | 40 | 4.79 [2.83, 7.15] | 48% | leverag, enhanc, comprehensive |
   | 2026 | 40 | 1.07 [0.31, 2.01] | 15% | leverag, showcas, comprehensive |
 
-  This is consistent with human–LLM coevolution: authors avoid words once they are publicised, and newer models write differently (Geng & Trotta 2025). A frozen list can therefore show a false *decline* in AI use. Consequences: (1) the marker rate is never used alone; the linguistic and semantic metrics carry the 2026 estimate. (2) Phase 3 derives a data-driven marker list from the benchmark outputs of the *current* models. (3) The longitudinal analysis reports the v0 list and the data-driven list side by side.
+  This is consistent with human–LLM coevolution: authors avoid words once they are publicised, and newer models write differently (Geng & Trotta 2025). A frozen list can therefore show a false *decline* in AI use. Consequences: (1) the marker rate is never used alone; the linguistic and semantic metrics carry the 2026 estimate. (2) the full benchmark derives a data-driven marker list from the benchmark outputs of the *current* models. (3) The longitudinal analysis reports the v0 list and the data-driven list side by side.
 

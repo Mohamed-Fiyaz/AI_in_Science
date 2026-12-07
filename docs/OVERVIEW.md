@@ -1,6 +1,6 @@
 # Repository overview
 
-This guide covers what every part of the repository does, which data it produces, and how to read each figure. For the schedule see [`PLAN.md`](PLAN.md). Metric definitions are in [`metrics.md`](metrics.md), the dated project log is in [`PROGRESS.md`](PROGRESS.md), and the full pilot write-up is in [`MILESTONE.md`](MILESTONE.md).
+This guide covers what every part of the repository does, which data it produces, and how to read each figure. Metric definitions are in [`metrics.md`](metrics.md), the full pilot write-up is in [`PILOT.md`](PILOT.md), and the dated project log is in [`PROGRESS.md`](PROGRESS.md).
 
 The project answers two questions:
 - **RQ1:** how have the statistical, linguistic and semantic characteristics of *scientific papers* changed from 2020 to 2026?
