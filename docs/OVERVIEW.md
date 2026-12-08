@@ -113,13 +113,13 @@ Abstract embeddings projected onto their first two principal components. Colour 
 ### `pilot_intervention.png`
 Change of each metric between an original pre-ChatGPT abstract and its AI version, per condition and model.
 - **How to read:** 0 = unchanged. Proofread should stay near 0 (control); rewrite and generate should move in the same direction as the post-2022 shift.
-- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Under rewrite, Gemini and Qwen behave the same way; gpt-oss is mixed on marker words (one outlier abstract).
+- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Rewrite moves the same four metrics in the same directions, less strongly; on average gpt-oss adds the fewest marker words, Qwen the most. Sentence length and noun/verb ratio do not move consistently. *n* = 10 abstracts per model (those all three models have completed).
 
 ![](../reports/figures/pilot_intervention.png)
 
 ### `pilot_preservation.png`
 Cosine similarity of each AI version to its original (content preservation).
-- **Currently:** proofread ≈ 0.998 > rewrite ≈ 0.96–0.98 > generate ≈ 0.87–0.91. The three conditions form the intended ladder of intervention strength.
+- **Currently:** proofread ≈ 0.998 > rewrite ≈ 0.95–0.97 > generate ≈ 0.87–0.90. The three conditions form the intended ladder of intervention strength.
 
 ![](../reports/figures/pilot_preservation.png)
 
