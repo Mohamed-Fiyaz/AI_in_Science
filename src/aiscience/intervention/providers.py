@@ -27,8 +27,11 @@ def _groq_client():
 @lru_cache(maxsize=1)
 def _google_client():
     from google import genai
+    from google.genai import types
 
-    return genai.Client()  # GEMINI_API_KEY (or GOOGLE_API_KEY)
+    # GEMINI_API_KEY (or GOOGLE_API_KEY). Time out a call after 3 minutes instead of
+    # waiting indefinitely when the service is overloaded; the runner retries later.
+    return genai.Client(http_options=types.HttpOptions(timeout=180_000))
 
 
 def call_groq(model: str, system: str, prompt: str, effort: str | None = None) -> dict:

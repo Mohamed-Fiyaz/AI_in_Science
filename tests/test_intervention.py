@@ -86,3 +86,17 @@ def test_run_stops_a_model_when_its_daily_quota_is_used_up(tmp_path):
     assert len(calls) == 1  # no further calls after the daily quota error
     assert runner.is_daily_quota_error(RuntimeError("RESOURCE_EXHAUSTED ...PerDay..."))
     assert not runner.is_daily_quota_error(RuntimeError("429 PerMinute"))
+
+
+def test_run_stops_a_model_after_repeated_failures(tmp_path):
+    calls = []
+
+    def overloaded(model, system, prompt, effort=None):
+        calls.append(prompt)
+        raise RuntimeError("503 UNAVAILABLE")
+
+    two = pd.concat([ABSTRACTS, ABSTRACTS.assign(id="arxiv:2")], ignore_index=True)
+    cfg = runner.load_config(CFG_PATH)
+    cfg["models"] = [{"provider": "fake", "model": "m"}]
+    runner.run(two, cfg, tmp_path / "o.jsonl", providers={"fake": overloaded}, log=lambda _: None)
+    assert len(calls) == runner.MAX_CONSECUTIVE_FAILURES  # not all 6 conditions

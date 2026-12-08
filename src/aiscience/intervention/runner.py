@@ -42,6 +42,11 @@ def _done_keys(out_path: Path) -> set[tuple[str, str, str]]:
     return keys
 
 
+# Stop a model for this run after this many failures in a row (e.g. the provider
+# answers "503 overloaded" for a while). The failed records are retried next run.
+MAX_CONSECUTIVE_FAILURES = 3
+
+
 def is_daily_quota_error(exc: Exception) -> bool:
     """True if a provider refused because a *daily* free-tier quota is used up.
 
@@ -98,18 +103,24 @@ def run(
         call = providers[model_cfg["provider"]]
         # Free tiers allow only a few requests per minute; one "call" may be 2 requests.
         interval = float(model_cfg.get("min_interval_s", 0))
-        quota_hit = False
+        stop, failures = None, 0
         for _, row in abstracts.iterrows():
             for condition in conditions:
                 key = (row["id"], condition, model_cfg["model"])
-                if key in done or quota_hit:
+                if key in done or stop:
                     continue
                 if interval:
                     time.sleep(interval * (2 if condition == "generate" else 1))
+                started = time.monotonic()
                 try:
                     record = run_one(row, condition, model_cfg, cfg, call)
+                    failures = 0
                 except Exception as exc:  # keep going; the failed record is retried next run
-                    quota_hit = is_daily_quota_error(exc)
+                    failures += 1
+                    if is_daily_quota_error(exc):
+                        stop = "daily quota used up"
+                    elif failures >= MAX_CONSECUTIVE_FAILURES:
+                        stop = f"{failures} failures in a row (provider unavailable?)"
                     record = {
                         "orig_id": row["id"],
                         "condition": condition,
@@ -119,9 +130,11 @@ def run(
                 with out_path.open("a", encoding="utf-8") as f:
                     f.write(json.dumps(record, ensure_ascii=False) + "\n")
                 status = record.get("error") or record.get("stop_reason")
-                log(f"{model_cfg['model']:<22} {condition:<9} {row['id']:<22} {status}")
-                if quota_hit:
-                    log(f"{model_cfg['model']}: daily quota used up; re-run later to continue")
+                took = time.monotonic() - started
+                name = model_cfg["model"]
+                log(f"{name:<22} {condition:<9} {row['id']:<22} {took:5.0f}s  {status}")
+                if stop:
+                    log(f"{model_cfg['model']}: stopped, {stop}; re-run later to continue")
     return load_outputs(out_path)
 
 
