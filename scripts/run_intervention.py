@@ -74,8 +74,15 @@ def main() -> None:
 
     out = ROOT / "data" / "interim" / "intervention" / f"{args.corpus}.jsonl"
     df = runner.run(base, cfg, out)
-    print(f"\n{len(df)} successful outputs -> {out.relative_to(ROOT)}")
-    print(df.groupby(["model", "condition"]).size().unstack(fill_value=0).to_string())
+    # The output file may also hold outputs for abstracts no longer in the corpus
+    # (e.g. after a re-sample); progress counts only the current base abstracts.
+    df = df[df["orig_id"].isin(base["id"])]
+    print(f"\nOutputs for the {len(base)} base abstracts -> {out.relative_to(ROOT)}")
+    table = df.groupby(["model", "condition"]).size().unstack(fill_value=0)
+    n_cond = df.groupby(["model", "orig_id"])["condition"].nunique()
+    done = (n_cond == df["condition"].nunique()).groupby("model").sum()
+    table["abstracts done"] = [f"{done.get(m, 0)}/{len(base)}" for m in table.index]
+    print(table.to_string())
 
 
 if __name__ == "__main__":
