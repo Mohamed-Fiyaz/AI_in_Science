@@ -14,9 +14,9 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 - **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
-  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and has completed 10 so far (status 08.12.2026). Models are compared on the 10 abstracts that all three have completed; the numbers are updated as Gemini finishes the rest.
+  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and has completed 16 so far (status 09.12.2026). Models are compared on the 16 abstracts that all three have completed; the numbers are updated as Gemini finishes the rest.
 - **Main observations** (directions only; *n* is too small for claims):
-  1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.87–0.90.
+  1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.86–0.89.
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
   3. Full papers show the post-ChatGPT shift more clearly than abstracts. In CS, the reading-grade effect is Cliff's δ = 0.83 in full text vs 0.27 in abstracts; in biomed, the marker-word effect is 0.55 vs 0.04.
   4. Marker words alone are unreliable. In a larger sample of CS abstracts, their rate rose until 2025 and then fell back to below the 2022 level in 2026.
@@ -88,15 +88,15 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
 
 ## 3. Results
 
-### 3.1 The AI conditions form a ladder (benchmark, n = 10 abstracts per model)
+### 3.1 The AI conditions form a ladder (benchmark, n = 16 abstracts per model)
 
 Cosine similarity of the AI version to the original abstract:
 
 | Model | proofread | rewrite | generate |
 |---|---|---|---|
-| Gemini Flash | 0.998 | 0.965 | 0.897 |
-| gpt-oss-120b | 0.996 | 0.953 | 0.874 |
-| Qwen 3.8 27B | 0.999 | 0.971 | 0.866 |
+| Gemini Flash | 0.998 | 0.962 | 0.892 |
+| gpt-oss-120b | 0.996 | 0.952 | 0.865 |
+| Qwen 3.8 27B | 0.999 | 0.974 | 0.856 |
 
 Proofreading leaves the text almost unchanged; generation changes it the most. The conditions therefore cover a range of AI involvement, which the calibration (RQ3) needs.
 
@@ -104,13 +104,13 @@ Proofreading leaves the text almost unchanged; generation changes it the most. T
 
 | Model / condition | Marker words / 1k | MATTR | FK grade | Passive share |
 |---|---|---|---|---|
-| Gemini, rewrite | +3.4 | +0.043 | +1.9 | −0.03 |
-| Gemini, generate | +4.0 | +0.068 | +2.6 | −0.17 |
-| gpt-oss, rewrite | +1.6 | +0.043 | +1.0 | −0.14 |
-| gpt-oss, generate | +3.3 | +0.080 | +0.9 | −0.14 |
-| Qwen, rewrite | +3.4 | +0.031 | +1.2 | −0.06 |
-| Qwen, generate | +8.8 | +0.084 | +2.6 | −0.19 |
-| any model, proofread | ≈ 0 | ≈ 0 | ≤ +0.3 | ≈ 0 |
+| Gemini, rewrite | +1.8 | +0.041 | +1.8 | −0.04 |
+| Gemini, generate | +4.6 | +0.067 | +3.1 | −0.11 |
+| gpt-oss, rewrite | +1.1 | +0.046 | +0.9 | −0.10 |
+| gpt-oss, generate | +1.7 | +0.080 | +1.5 | −0.13 |
+| Qwen, rewrite | +2.1 | +0.028 | +1.5 | −0.03 |
+| Qwen, generate | +7.1 | +0.089 | +2.8 | −0.15 |
+| any model, proofread | ≈ 0 | ≈ 0 | ≤ +0.2 | ≈ 0 |
 
 All four metrics move in the same direction for every model under rewriting and generation; the size of the change differs by model (Qwen adds the most marker words, gpt-oss the fewest).
 

@@ -28,9 +28,9 @@ This project takes a measurement approach instead of detection. It tracks how th
 
 ## Pilot results
 
-The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (Gemini at 10 of 23 so far, limited by its free tier; models are compared on the abstracts all three have completed). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
+The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (Gemini at 16 of 23 so far, limited by its free tier; models are compared on the abstracts all three have completed). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
 
-- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite 0.95–0.97, generate 0.87–0.90.
+- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite 0.95–0.97, generate 0.86–0.89.
 - **Rewriting and generation move the metrics in the same directions as real papers after 2022:** more marker words, higher lexical diversity and reading grade, less passive voice. Proofreading changes almost nothing.
 - **Full papers show the post-ChatGPT shift more clearly than abstracts.** For example, the biomedical marker-word effect is Cliff's δ = 0.55 in full text vs 0.04 in abstracts.
 - **Marker words are unreliable on their own.** In a larger check (40 CS abstracts per year), their rate rose from 1.9 per 1,000 tokens (2022) to 4.8 (2025), then fell back to 1.1 in 2026. This is consistent with authors and newer models avoiding publicised words, so the project combines many metrics instead of relying on vocabulary.
