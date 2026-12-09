@@ -28,9 +28,10 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 ### 2.1 Research questions
 
-1. **RQ1, longitudinal:** How have the statistical, linguistic and semantic characteristics of scientific papers changed from 2020 to 2026, and are papers becoming more alike?
-2. **RQ2, controlled:** How do AI proofreading, rewriting and generation, by different LLM families, change the same characteristics?
-3. **RQ3, calibration (later phase):** Using the controlled experiment as a reference, how much AI influence can be estimated in recent papers, and at what false-positive rate?
+1. **RQ1:** How have the statistical, linguistic, and semantic characteristics of scientific papers changed over time since the introduction of LLMs?
+2. **RQ2:** How do various forms of AI assistance (proofreading, rewriting and content generation) affect these characteristics?
+
+In the full study, the RQ2 results serve as the reference for interpreting RQ1: bounds for AI influence, the false-positive rate on human papers, and convergence.
 
 ### 2.2 How the papers were chosen
 
@@ -81,7 +82,7 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
   | Qwen 3.8 27B | Alibaba | Groq |
   | Gemini 3.6 Flash | Google | Google AI Studio |
 
-  Exact IDs: `openai/gpt-oss-120b` (reasoning effort `low`) and `qwen/qwen3.8-27b` (reasoning `none`) on Groq; `gemini-3.5-flash` requested on Google AI Studio. Google answered every Gemini request with `gemini-3.6-flash`, the version logged for each output, so the Gemini results are for Gemini 3.6 Flash.
+  Exact IDs: `openai/gpt-oss-120b` (reasoning effort `low`) and `qwen/qwen3.8-27b` (reasoning `none`) on Groq; `gemini-3.6-flash` on Google AI Studio. The first Gemini outputs were requested as `gemini-3.5-flash`, which Google served with `gemini-3.6-flash`; those records keep the original request as `requested_model`.
 - **Provenance per output:** source ID, condition, model, requested and served version, prompt hash, request ID, token counts, timestamp.
 
 ---
@@ -98,7 +99,7 @@ Cosine similarity of the AI version to the original abstract:
 | gpt-oss-120b | 0.996 | 0.952 | 0.865 |
 | Qwen 3.8 27B | 0.999 | 0.974 | 0.856 |
 
-Proofreading leaves the text almost unchanged; generation changes it the most. The conditions therefore cover a range of AI involvement, which the calibration (RQ3) needs.
+Proofreading leaves the text almost unchanged; generation changes it the most. The conditions therefore cover a range of AI involvement, which is what the comparison with real papers (RQ1) needs as a reference.
 
 ### 3.2 What AI changes (mean change vs. the original abstract)
 

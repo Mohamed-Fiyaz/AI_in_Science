@@ -10,9 +10,10 @@ This project takes a measurement approach instead of detection. It tracks how th
 
 ## Research questions
 
-1. **Longitudinal:** How have the statistical, linguistic and semantic characteristics of scientific papers changed from 2020 to 2026, and are papers becoming more alike?
-2. **Controlled:** How do AI proofreading, rewriting and generation, by different LLM families, change the same characteristics?
-3. **Calibration:** Using the controlled experiment as a reference, how much AI influence can be estimated in recent papers, and at what false-positive rate?
+1. **RQ1:** How have the statistical, linguistic, and semantic characteristics of scientific papers changed over time since the introduction of LLMs?
+2. **RQ2:** How do various forms of AI assistance (proofreading, rewriting and content generation) affect these characteristics?
+
+The two parts meet at the end: the controlled experiment (RQ2) shows which characteristics respond to AI assistance and how strongly. That reference is used to interpret the changes in real papers (RQ1): to set lower and upper bounds for AI influence, to check how often unchanged human papers would be misread as AI-assisted (false positives), and to test whether papers are converging.
 
 ## Approach
 
@@ -27,9 +28,9 @@ This project takes a measurement approach instead of detection. It tracks how th
 |---|---|---|---|---|
 | gpt-oss-120b (OpenAI, open-weight) | `openai/gpt-oss-120b` | `openai/gpt-oss-120b` | Groq | reasoning effort `low` |
 | Qwen 3.8 27B (Alibaba, open-weight) | `qwen/qwen3.8-27b` | `qwen/qwen3.8-27b` | Groq | reasoning off (`none`) |
-| Gemini 3.6 Flash (Google) | `gemini-3.5-flash` | `gemini-3.6-flash` | Google AI Studio | defaults |
+| Gemini 3.6 Flash (Google) | `gemini-3.6-flash` | `gemini-3.6-flash` | Google AI Studio | defaults |
 
-Google's API answers requests for `gemini-3.5-flash` with `gemini-3.6-flash`: every Gemini output in this project reports that served version, so the results are for Gemini 3.6 Flash.
+All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested under the ID `gemini-3.5-flash`, which Google's API served with `gemini-3.6-flash`; those records keep the original request in a `requested_model` field.
 
 **Metrics** (full specification in [`docs/metrics.md`](docs/metrics.md)):
 - **Statistical:** LLM-associated marker words, lexical diversity (MATTR, MTLD), divergence of word distributions.
@@ -42,7 +43,7 @@ Google's API answers requests for `gemini-3.5-flash` with `gemini-3.6-flash`: ev
 |---|---|---|
 | **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,400 papers (~100 per domain and year), stratified by topic; yearly trajectories with confidence intervals, breakpoint around Nov 2022, convergence within topics |
 | **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 16 of 23 so far) | 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus; Gemini on a subset (free-tier limit) |
-| **RQ3 calibration** | not started (needs both full data sets) | composite AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
+| **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
 The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
 

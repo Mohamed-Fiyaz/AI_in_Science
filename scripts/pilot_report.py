@@ -271,7 +271,9 @@ def main() -> None:
         # Label by the version that actually answered when it differs from the request
         # (e.g. AI Studio served gemini-3.6-flash for a gemini-3.5-flash request).
         served = outputs.groupby("model")["model_version"].agg(lambda v: sorted(set(v)))
-        outputs["requested_model"] = outputs["model"]
+        # Records may carry the ID originally sent (when it differs from the config's).
+        requested = outputs.get("requested_model", pd.Series(index=outputs.index, dtype=object))
+        outputs["requested_model"] = requested.fillna(outputs["model"])
         outputs["model"] = outputs["model"].map(
             lambda m: served[m][0] if len(served[m]) == 1 else m
         )
