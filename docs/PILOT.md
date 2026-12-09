@@ -79,9 +79,9 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
   |---|---|---|
   | gpt-oss-120b | OpenAI (open-weight) | Groq |
   | Qwen 3.8 27B | Alibaba | Groq |
-  | Gemini Flash | Google | Google AI Studio |
+  | Gemini 3.6 Flash | Google | Google AI Studio |
 
-  A `gemini-3.5-flash` request was answered by `gemini-3.6-flash`. The served version is logged and reported.
+  Exact IDs: `openai/gpt-oss-120b` (reasoning effort `low`) and `qwen/qwen3.8-27b` (reasoning `none`) on Groq; `gemini-3.5-flash` requested on Google AI Studio. Google answered every Gemini request with `gemini-3.6-flash`, the version logged for each output, so the Gemini results are for Gemini 3.6 Flash.
 - **Provenance per output:** source ID, condition, model, requested and served version, prompt hash, request ID, token counts, timestamp.
 
 ---
@@ -94,7 +94,7 @@ Cosine similarity of the AI version to the original abstract:
 
 | Model | proofread | rewrite | generate |
 |---|---|---|---|
-| Gemini Flash | 0.998 | 0.962 | 0.892 |
+| Gemini 3.6 Flash | 0.998 | 0.962 | 0.892 |
 | gpt-oss-120b | 0.996 | 0.952 | 0.865 |
 | Qwen 3.8 27B | 0.999 | 0.974 | 0.856 |
 
@@ -104,8 +104,8 @@ Proofreading leaves the text almost unchanged; generation changes it the most. T
 
 | Model / condition | Marker words / 1k | MATTR | FK grade | Passive share |
 |---|---|---|---|---|
-| Gemini, rewrite | +1.8 | +0.041 | +1.8 | −0.04 |
-| Gemini, generate | +4.6 | +0.067 | +3.1 | −0.11 |
+| Gemini 3.6 Flash, rewrite | +1.8 | +0.041 | +1.8 | −0.04 |
+| Gemini 3.6 Flash, generate | +4.6 | +0.067 | +3.1 | −0.11 |
 | gpt-oss, rewrite | +1.1 | +0.046 | +0.9 | −0.10 |
 | gpt-oss, generate | +1.7 | +0.080 | +1.5 | −0.13 |
 | Qwen, rewrite | +2.1 | +0.028 | +1.5 | −0.03 |

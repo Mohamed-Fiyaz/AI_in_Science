@@ -19,12 +19,32 @@ This project takes a measurement approach instead of detection. It tracks how th
 | Part | Data | What is measured |
 |---|---|---|
 | **Longitudinal corpus** | English papers from arXiv (CS) and PubMed Central open access (biomedicine), 2020–2026, sampled per year and topic. Each paper is analysed at three levels: abstract, full text, introduction | How each metric develops over time, before and after ChatGPT |
-| **AI-intervention benchmark** | Pre-ChatGPT abstracts, each processed under three conditions: *proofread*, *rewrite*, and *generate* (rewritten from the title and extracted key facts only). Models: gpt-oss-120b and Qwen 3.8 27B (via Groq), Gemini Flash; the original abstract is the control | How strongly, and how consistently across models, each metric responds to AI assistance |
+| **AI-intervention benchmark** | Pre-ChatGPT abstracts, each processed under three conditions: *proofread*, *rewrite*, and *generate* (rewritten from the title and extracted key facts only). Models: gpt-oss-120b, Qwen 3.8 27B and Gemini 3.6 Flash (see below); the original abstract is the control | How strongly, and how consistently across models, each metric responds to AI assistance |
+
+**Models** (free tiers; sampling parameters at provider defaults):
+
+| Model | Requested model ID | Served version (logged per output) | Provider | Settings |
+|---|---|---|---|---|
+| gpt-oss-120b (OpenAI, open-weight) | `openai/gpt-oss-120b` | `openai/gpt-oss-120b` | Groq | reasoning effort `low` |
+| Qwen 3.8 27B (Alibaba, open-weight) | `qwen/qwen3.8-27b` | `qwen/qwen3.8-27b` | Groq | reasoning off (`none`) |
+| Gemini 3.6 Flash (Google) | `gemini-3.5-flash` | `gemini-3.6-flash` | Google AI Studio | defaults |
+
+Google's API answers requests for `gemini-3.5-flash` with `gemini-3.6-flash`: every Gemini output in this project reports that served version, so the results are for Gemini 3.6 Flash.
 
 **Metrics** (full specification in [`docs/metrics.md`](docs/metrics.md)):
 - **Statistical:** LLM-associated marker words, lexical diversity (MATTR, MTLD), divergence of word distributions.
 - **Linguistic:** sentence length, readability, part-of-speech profile, passive voice, syntactic depth, hedging and boosting.
 - **Semantic:** sentence-embedding dispersion (are papers converging?), distance to the pre-ChatGPT centroid, projection onto an "AI direction" learned from the benchmark.
+
+## Status by research question
+
+| | Pilot (small sample, done) | Full study (not started) |
+|---|---|---|
+| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,400 papers (~100 per domain and year), stratified by topic; yearly trajectories with confidence intervals, breakpoint around Nov 2022, convergence within topics |
+| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 16 of 23 so far) | 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus; Gemini on a subset (free-tier limit) |
+| **RQ3 calibration** | not started (needs both full data sets) | composite AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
+
+The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
 
 ## Pilot results
 
@@ -60,7 +80,7 @@ Put your credentials in a `.env` file in the project root. It is git-ignored, so
 
 ```bash
 GROQ_API_KEY=...      # console.groq.com: gpt-oss-120b, Qwen
-GEMINI_API_KEY=...    # aistudio.google.com: Gemini Flash
+GEMINI_API_KEY=...    # aistudio.google.com: Gemini 3.6 Flash
 NCBI_API_KEY=         # optional: raises the PubMed rate limit from 3 to 10 requests/s
 NCBI_EMAIL=           # optional: contact address NCBI asks automated clients to send
 ```

@@ -21,7 +21,7 @@ models:
   #   .venv/bin/python scripts/run_intervention.py --list-gemini-models
   # Pinned to a version (no -latest alias on AI Studio). The served version is logged per output.
   - provider: google
-    model: gemini-3.5-flash         # pinned version; see --list-gemini-models
+    model: gemini-3.5-flash         # requested ID; Google serves it as gemini-3.6-flash (logged)
     min_interval_s: 7              # free tier: ~10 requests/minute and only 20 requests/DAY,
                                    # so Gemini can cover the pilot but not the full benchmark
 
