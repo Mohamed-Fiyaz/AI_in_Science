@@ -95,6 +95,7 @@ python scripts/build_corpus.py configs/pilot.yaml        # sample 56 papers, 202
 python scripts/fetch_fulltext.py --corpus pilot          # download and clean their full texts
 python scripts/run_intervention.py --corpus pilot        # AI conditions on pre-ChatGPT abstracts
 python scripts/pilot_report.py --corpus pilot            # metrics, figures, summary tables
+python scripts/view_interventions.py --corpus pilot      # read every AI version next to its original (local HTML)
 ```
 
 Every API response is cached under `data/raw/`, so a second run makes no requests. The scripts respect the providers' rate limits: 3 s between arXiv requests, NCBI's 3 or 10 requests per second, and throttling for the free LLM tiers.

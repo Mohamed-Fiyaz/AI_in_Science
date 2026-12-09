@@ -63,6 +63,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/build_corpus.py` | Samples the corpus described by a config; writes the corpus Parquet and the ID manifest |
 | `scripts/fetch_fulltext.py` | Fetches and cleans full texts for a corpus; writes section table + status manifest |
 | `scripts/run_intervention.py` | Runs the AI conditions on balanced pre-ChatGPT abstracts. `--only groq`, `--list-groq-models`, `--list-gemini-models` |
+| `scripts/view_interventions.py` | Writes `data/processed/<corpus>_interventions.html`: each base abstract next to all its AI versions, with words removed/added by proofreading and rewriting highlighted and the facts used for generation shown. Local only (contains paper abstracts). |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
