@@ -47,14 +47,17 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `data/schema.py` | Corpus columns, the ChatGPT cutoff date (30.11.2022), validation | `CHATGPT_RELEASE`, `to_corpus` |
 | `data/arxiv.py` | Samples CS papers per primary category and year from the arXiv API (random weekdays, one paper per day). Keeps the v1 and last-revision dates, and drops papers revised long after v1 or revised after ChatGPT if written before it | `sample`, `fetch_day`, `is_clean_version` |
 | `data/pubmed.py` | Samples biomedical research articles per MeSH term and year through NCBI E-utilities. Excludes reviews, editorials, case reports etc. With `require_fulltext`, only PMC open-access articles qualify | `sample`, `build_query`, `parse_efetch` |
+| `data/clean.py` | Cleans abstracts before any metric or model sees them: LaTeX → placeholder, URLs and availability notes, publisher and trial-registry boilerplate removed (raw text kept as `abstract_raw`). Recognises survey/review/position-paper titles | `clean_abstract`, `is_review_title` |
 | `data/fulltext.py` | Downloads full texts (arXiv v1 HTML; PMC open-access JATS XML) and keeps only running prose, split into typed sections (intro, methods, results, …) | `fetch`, `parse_arxiv_html`, `parse_pmc_xml`, `section_type`, `has_fulltext` |
-| `metrics/statistical.py` | Tokenizer, marker-word rate (frozen 36-stem list `v0`), MATTR, MTLD, Jensen–Shannon divergence | `statistical_features`, `MARKER_STEMS` |
-| `metrics/linguistic.py` | spaCy-based sentence length, POS shares, noun/verb ratio, nominalisation, passive voice, dependency depth, hedges/boosters; `textstat` readability | `linguistic_features` |
-| `metrics/semantic.py` | MiniLM sentence embeddings; long texts are embedded in ≤200-word chunks and averaged. Dispersion (convergence), centroid distance, AI-direction projection | `embed`, `embed_long`, `dispersion` |
+| `metrics/statistical.py` | Tokenizer, marker-word rate (frozen 36-stem list `v0`), *is/are* rate, MATTR, MTLD, Jensen–Shannon divergence; Kobak-style excess word frequencies | `statistical_features`, `MARKER_STEMS`, `excess_frequency` |
+| `metrics/linguistic.py` | spaCy-based sentence length, POS shares, noun/verb ratio, nominalisation, passive voice, dependency depth, hedges/boosters, Biber features (participial clauses, agentless passive, phrasal coordination, downtoners); `textstat` readability. Parser selectable (`sm` default, `trf` for checks) | `linguistic_features` |
+| `metrics/semantic.py` | Sentence embeddings (MiniLM; Qwen3-Embedding-0.6B for the full study); long texts are embedded in ≤200-word chunks and averaged. Per text: local coherence, semantic spread, nearest-neighbour similarity. Per group: dispersion, Vendi score, centroid distance, AI-direction projection | `embed`, `embed_long`, `sentence_features`, `vendi_score`, `dispersion` |
+| `metrics/change.py` | Benchmark only: how much an AI version changed its original (edit ratio, number recall) | `edit_ratio`, `number_recall` |
 | `metrics/__init__.py` | All per-text features (statistical + linguistic) as one table | `text_features` |
 | `intervention/providers.py` | Thin wrappers for Groq (gpt-oss-120b, Qwen) and Google Gemini that return text plus provenance (served model version, tokens, request ID) | `call_groq`, `call_google` |
-| `intervention/runner.py` | Applies proofread / rewrite / generate (two-step: extract facts, then write from title + facts) to each abstract. Appends JSONL, resumes and retries failures, throttles for free tiers | `run`, `run_one`, `load_outputs` |
+| `intervention/runner.py` | Applies the conditions (proofread / rewrite / generate, two-step: extract facts, then write from title + facts; plus `rewrite_avoid` in the full benchmark) to each abstract. Picks a prompt variant per abstract by stable hash, strips leftover labels from outputs, limits a model to a fixed subset if its quota is small. Appends JSONL, resumes and retries failures, throttles for free tiers | `run`, `run_one`, `choose_template`, `load_outputs` |
 | `analysis/stats.py` | Bootstrap confidence intervals and Cliff's δ effect size | `bootstrap_ci`, `cliffs_delta` |
+| `analysis/prevalence.py` | Corpus-level share of AI-assisted texts: Liang et al.'s maximum-likelihood mixture estimate (α) and the Rogan–Gladen false-positive correction | `fit_alpha`, `estimate_alpha`, `rogan_gladen` |
 
 ## 3. Scripts, configs, tests
 
@@ -68,7 +71,10 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
-| `configs/intervention.yaml` | Models (with free-tier throttles), system prompt and condition prompts |
+| `configs/main.yaml` | Full longitudinal corpus: 6 arXiv categories + 6 MeSH branches × 17 papers × 7 years (≈ 1,430 papers), reviews excluded |
+| `configs/benchmark.yaml` | Held-out pre-ChatGPT abstracts for the full AI benchmark (3 per subdomain and year, 2020–2022), excluding every main-corpus paper |
+| `configs/intervention.yaml` | Pilot benchmark: models (with free-tier throttles), system prompt and condition prompts |
+| `configs/intervention_main.yaml` | Full benchmark: prompt variants per condition, `rewrite_avoid` stress test, Gemma 4 31B added, Gemini on a fixed subset |
 | `configs/manifests/` | Committed IDs that define the frozen corpora (`pilot_ids.csv`) and full-text status (`pilot_fulltext.csv`) |
 | `tests/` | Offline unit tests (no network): data parsing, full-text cleaning, metrics on toy strings, intervention runner with fake providers |
 | `notebooks/` | Exploration only; reusable logic lives in `src/` |

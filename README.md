@@ -33,19 +33,35 @@ The two parts meet at the end: the controlled experiment (RQ2) shows which chara
 All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested under the ID `gemini-3.5-flash`, which Google's API served with `gemini-3.6-flash`; those records keep the original request in a `requested_model` field.
 
 **Metrics** (full specification in [`docs/metrics.md`](docs/metrics.md)):
-- **Statistical:** LLM-associated marker words, lexical diversity (MATTR, MTLD), divergence of word distributions.
-- **Linguistic:** sentence length, readability, part-of-speech profile, passive voice, syntactic depth, hedging and boosting.
-- **Semantic:** sentence-embedding dispersion (are papers converging?), distance to the pre-ChatGPT centroid, projection onto an "AI direction" learned from the benchmark.
+- **Statistical:** LLM-associated marker words, *is/are* rate, lexical diversity (MATTR, MTLD), divergence of word distributions, excess vocabulary (Kobak et al.).
+- **Linguistic:** sentence length, readability, part-of-speech profile, passive voice, syntactic depth, hedging and boosting, Biber features (participial clauses, agentless passive, phrasal coordination).
+- **Semantic:** sentence-embedding dispersion and Vendi score (are papers converging?), distance to the pre-ChatGPT centroid, sentence-to-sentence coherence, semantic spread, nearest-neighbour similarity, projection onto an "AI direction" learned from the benchmark.
+- **Benchmark only:** content preservation (embedding similarity), edit ratio, number recall.
+- **From metrics to prevalence:** Liang et al.'s maximum-likelihood mixture estimate and a false-positive correction (Rogan–Gladen).
 
 ## Status by research question
 
 | | Pilot (small sample, done) | Full study (not started) |
 |---|---|---|
-| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,400 papers (~100 per domain and year), stratified by topic; yearly trajectories with confidence intervals, breakpoint around Nov 2022, convergence within topics |
-| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 20 of 23 so far) | 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus; Gemini on a subset (free-tier limit) |
+| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,430 papers: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml)); yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
+| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 20 of 23 so far) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants; 4 models (adds Gemma 4 31B; Gemini on a fixed subset) ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)) |
 | **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
 The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
+
+## From pilot to full study
+
+The pilot showed what to change before collecting the full corpus:
+
+| Change | Why |
+|---|---|
+| Six subdomains per domain, equal numbers per year | A change over time must not come from a shifting topic mix; effects are compared within subdomains |
+| Abstract cleaning (LaTeX, URLs, publisher and registry boilerplate) and no surveys or position papers | Such strings and paper types change over the years for reasons unrelated to writing style (arXiv stopped accepting CS surveys in late 2025) |
+| Held-out benchmark abstracts | The benchmark calibrates the longitudinal analysis, so the two must not share papers |
+| Prompt variants, target length, stress test without "AI words" | One fixed prompt leaves its own fingerprint; pilot rewrites were 7–17 % shorter; authors now avoid publicised words |
+| Larger models: Qwen3-Embedding-0.6B (embeddings), Gemma 4 31B (benchmark), transformer parser as a check | Results must not depend on a small model; on the pilot, both larger models confirm the small models' results |
+| More semantic and grammatical metrics, a prevalence estimator | Marker words alone are unreliable; new metrics from the literature ([`docs/LITERATURE.md`](docs/LITERATURE.md)) |
+| A trend design instead of before/after only, main metrics named in advance, multiple-testing correction | Separates the ChatGPT effect from trends that started earlier, and keeps many metrics from producing chance findings |
 
 ## Pilot results
 
@@ -140,3 +156,7 @@ data/           local data (git-ignored; rebuilt by the scripts)
 - Liang et al. (2024). Monitoring AI-modified content at scale. *ICML*.
 - Geng & Trotta (2025). Human-LLM coevolution: evidence from academic writing. *Findings of ACL*.
 - Reinhart et al. (2025). Do LLMs write like humans? Variation in grammatical and rhetorical styles. *PNAS*.
+- Elazar & Antoniak (2026). LLM-generated or human-written? Comparing review and non-review papers on arXiv. *Findings of EMNLP*.
+- Park, Jeong & Kim (2026). Style as a confound: false positives in AI detection of non-native academic writing. *EMNLP Industry*.
+
+What each paper measured and what this project takes from it: [`docs/LITERATURE.md`](docs/LITERATURE.md).
