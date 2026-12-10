@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 import numpy as np
+import pandas as pd
 from scipy.spatial.distance import jensenshannon
 
 _TOKEN_RE = re.compile(r"[a-z]+(?:['-][a-z]+)*")
@@ -102,12 +103,61 @@ def js_divergence(texts_a: Iterable[str], texts_b: Iterable[str]) -> float:
     return float(jensenshannon(p / p.sum(), q / q.sum(), base=2) ** 2)
 
 
+def is_are_rate(tokens: list[str]) -> float:
+    """Occurrences of "is" and "are" per 1,000 tokens.
+
+    Geng & Trotta (2024, 2025): LLM-edited text uses fewer plain copulas, and this
+    common-word signal kept falling in arXiv abstracts after authors began avoiding
+    the publicised marker words, so it is harder to game than a marker list.
+    """
+    if not tokens:
+        return float("nan")
+    return 1000.0 * sum(t in ("is", "are") for t in tokens) / len(tokens)
+
+
+def document_frequencies(texts_by_year: dict[int, Sequence[str]], min_len: int = 4) -> pd.DataFrame:
+    """Share of texts per year that contain each word: a words x years table.
+
+    Binary occurrence per text, smoothed as (a + 1) / (b + 1), as in Kobak et al.
+    (2025). Only words of at least ``min_len`` letters are kept.
+    """
+    counts = {}
+    for year, texts in texts_by_year.items():
+        c = Counter(w for t in texts for w in set(tokenize(t)) if len(w) >= min_len and w.isalpha())
+        counts[year] = (c, len(texts))
+    vocab = sorted(set().union(*(c.keys() for c, _ in counts.values())))
+    return pd.DataFrame(
+        {y: [(c[w] + 1) / (b + 1) for w in vocab] for y, (c, b) in counts.items()}, index=vocab
+    )
+
+
+def excess_frequency(freq: pd.DataFrame, year: int) -> pd.DataFrame:
+    """Excess word usage in ``year`` (Kobak et al. 2025, "excess vocabulary").
+
+    The counterfactual frequency extrapolates the trend from two base years
+    (``year`` - 3 and ``year`` - 2) linearly, never downwards:
+    q = p[-2] + 2 * max(p[-2] - p[-3], 0). Excess gap delta = p - q highlights common
+    words, excess ratio r = p / q rare ones. For a year after 2024 use the last
+    pre-ChatGPT years as base instead (see ``base`` columns of the result).
+    """
+    b3, b2 = (year - 3, year - 2) if year <= 2024 else (2021, 2022)
+    gap = year - b2
+    p, p2, p3 = freq[year], freq[b2], freq[b3]
+    q = p2 + gap * np.maximum(p2 - p3, 0)
+    return (
+        pd.DataFrame({"p": p, "q": q, "delta": p - q, "ratio": p / q})
+        .assign(base=f"{b3}-{b2}")
+        .sort_values("delta", ascending=False)
+    )
+
+
 def statistical_features(text: str) -> dict[str, float]:
     """All per-text statistical metrics."""
     tokens = tokenize(text)
     return {
         "n_tokens": len(tokens),
         "marker_rate": marker_rate(tokens),
+        "is_are_rate": is_are_rate(tokens),
         "mattr": mattr(tokens),
         "mtld": mtld(tokens),
     }

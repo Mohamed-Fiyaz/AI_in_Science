@@ -28,8 +28,19 @@ BOOSTERS = frozenset(
     "robust robustly".split()
 )
 
+#: Biber's downtoners (Biber 1988), which Reinhart et al. (2025) found used at clearly
+#: different rates by LLMs than by humans.
+DOWNTONERS = frozenset(
+    "almost barely hardly merely mildly nearly only partially partly practically "
+    "scarcely slightly somewhat".split()
+)
 
-@lru_cache(maxsize=1)
+#: Transformer parser for the full study (more accurate dependency labels, which the
+#: passive and clause features depend on). The small model stays the pilot default.
+LARGE_SPACY_MODEL = "en_core_web_trf"
+
+
+@lru_cache(maxsize=2)
 def get_nlp(model: str = SPACY_MODEL) -> spacy.Language:
     return spacy.load(model, disable=["ner"])
 
@@ -70,6 +81,37 @@ def doc_features(doc: Doc) -> dict[str, float]:
             if nouns
             else np.nan
         ),
+        # Biber features with the largest human-LLM gaps in Reinhart et al. (2025):
+        "participle_clause_rate": (  # "..., leaving the model unchanged" (LLMs: 2-5x)
+            1000.0
+            * sum(
+                t.tag_ == "VBG"
+                and t.dep_ in ("advcl", "acl")
+                and not any(c.dep_ == "aux" for c in t.children)
+                for t in words
+            )
+            / n
+            if n
+            else np.nan
+        ),  # fmt: skip
+        "agentless_passive_rate": (  # passive without a "by ..." agent (GPT-4o: about 0.5x)
+            sum(
+                any(t.dep_ in ("nsubjpass", "auxpass") for t in s)
+                and not any(t.dep_ == "agent" for t in s)
+                for s in sents
+            )
+            / len(sents)
+            if sents
+            else np.nan
+        ),  # fmt: skip
+        "phrasal_coord_rate": (  # "and"/"or" joining nouns, adjectives or adverbs, not clauses
+            1000.0
+            * sum(t.dep_ == "cc" and t.head.pos_ in ("NOUN", "PROPN", "ADJ", "ADV") for t in words)
+            / n
+            if n
+            else np.nan
+        ),  # fmt: skip
+        "downtoner_rate": 1000.0 * sum(lem in DOWNTONERS for lem in lemmas) / n if n else np.nan,
         "hedge_rate": 1000.0 * sum(lem in HEDGES for lem in lemmas) / n if n else np.nan,
         "booster_rate": 1000.0 * sum(lem in BOOSTERS for lem in lemmas) / n if n else np.nan,
     }
@@ -89,11 +131,11 @@ def readability(text: str) -> dict[str, float]:
     }
 
 
-def linguistic_features(texts: Iterable[str], batch_size: int = 64) -> pd.DataFrame:
+def linguistic_features(
+    texts: Iterable[str], batch_size: int = 64, model: str = SPACY_MODEL
+) -> pd.DataFrame:
     """Linguistic features for many texts, one row per text (in input order)."""
     texts = list(texts)
-    rows = [
-        doc_features(doc) | readability(text)
-        for doc, text in zip(get_nlp().pipe(texts, batch_size=batch_size), texts, strict=True)
-    ]
+    docs = get_nlp(model).pipe(texts, batch_size=batch_size)
+    rows = [doc_features(doc) | readability(text) for doc, text in zip(docs, texts, strict=True)]
     return pd.DataFrame(rows)

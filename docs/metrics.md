@@ -1,8 +1,14 @@
-# Metric Specification (v0)
+# Metric Specification (v1)
 
 Every metric is computed **per text** and then aggregated per group (year × domain × topic, or condition × model). The same code runs on the longitudinal corpus and on the controlled benchmark, so the two can be compared directly.
 
 **Text levels.** The longitudinal corpus is measured at three levels of the same papers: `abstract`, `fulltext` (all prose sections joined) and `intro` (introduction-type sections). The benchmark uses abstracts only, so calibration (§4) transfers directly to the abstract level. For full text it is an approximation, to be checked against the abstract-level estimate.
+
+## 0. Preprocessing
+
+**Abstract cleaning** (`data/clean.py`, applied when a paper is collected; the raw text is kept in `abstract_raw`). Inline LaTeX math becomes the placeholder `0` (as in the full text), and LaTeX commands are dropped (`\emph{x}` → `x`). URLs are removed; a short sentence (≤ 25 words) that holds a URL or a trial-registry ID is removed as a note ("Code is available at …", "Trial registration: NCT…"). Publisher trailers (© …, "All rights reserved", "How to cite this article") are removed. PubMed section labels (BACKGROUND, METHODS, …) are XML attributes and never enter the text, so structured abstracts become one paragraph, like arXiv ones. These strings appear from a given journal or year onward, so left in they would look like a change in writing over time (Kobak et al. 2025 cleaned PubMed with over 100 regular expressions for this reason). On the pilot, 7 of 56 abstracts change.
+
+**Sampling filters** (configs, `data/arxiv.py`, `data/pubmed.py`). English research articles with an abstract of 100–400 words. PubMed excludes reviews, editorials, letters, case reports, errata and retractions by publication type; arXiv surveys, reviews, tutorials and position papers are excluded by title (`clean.is_review_title`), because arXiv stopped accepting them in CS in late 2025 (Elazar & Antoniak 2026). arXiv papers revised more than 180 days after v1, or written before ChatGPT and revised after it, are dropped (the API serves the latest abstract). A paper enters a corpus once, even if it carries two sampled MeSH terms, and the benchmark set excludes every paper of the main corpus.
 
 **Full-text cleaning** (`data/fulltext.py`). Kept: running prose of the body sections. Removed: title, abstract, references, figures, tables and captions, display math, footnotes, acknowledgements/funding/declarations, appendices, supplementary material. Inline math becomes the digit `0`, which the parser reads as a noun-like token and the lexical tokenizer ignores. Section types (intro, related, methods, results, discussion, conclusion, other) come from heading keywords.
 
@@ -18,6 +24,8 @@ Columns: what it measures · how it is computed · expected direction under AI a
 | **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it on the full corpus, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
+| **Copula rate** (`is_are_rate`) | Occurrences of *is* and *are* per 1k tokens | ↓ (Geng & Trotta 2024, 2025) | A common-word signal: harder for authors to avoid than publicised marker words. Pilot benchmark: 16.7 (original) → 9.7 (rewrite) → 5.3 (generate) |
+| **Excess vocabulary** (`document_frequencies`, `excess_frequency`) | Kobak et al. (2025): share of texts per year containing each word, smoothed (a+1)/(b+1); counterfactual q = p₋₂ + 2·max(p₋₂ − p₋₃, 0) from two pre-ChatGPT base years; excess gap δ = p − q, ratio r = p/q | δ > 0 for style words after 2023 | Needs thousands of texts per year: run on full texts or a large abstract-only sample, not on 100 abstracts. Its output is the data-driven marker list |
 | **Perplexity** *(optional, not in the pilot)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
 
 ## 2. Linguistic (syntax, style, readability)
@@ -30,11 +38,23 @@ Columns: what it measures · how it is computed · expected direction under AI a
 | **Nominalisation rate** | Share of nouns with suffixes *-tion, -ment, -ness, -ity, -ance* | ↑ | Suffix heuristic. Validate on a sample |
 | **Passive voice rate** | Share of sentences with `nsubjpass` / `auxpass` dependencies | ↓ (LLMs prefer active voice, per Reinhart et al. 2025) | Field conventions differ: biomed uses more passive voice. Compare within domain |
 | **Syntactic depth** | Mean maximum dependency-tree depth per sentence | ↑ | |
+| **Biber features** (Reinhart et al. 2025) | Per 1k words: present participial clauses (VBG heading an `advcl`/`acl` without auxiliary), phrasal coordination (`cc` attached to a noun, adjective or adverb), downtoners (*almost, barely, slightly …*). Share of sentences with an agentless passive (passive, no `agent`) | Participial clauses ↑ (2–5× in instruction-tuned LLMs), phrasal coordination ↑, agentless passive ↓ | Dependency heuristics; spot-check samples. Pilot benchmark: participial clauses 8.4 → 11.3 (rewrite) → 16.7 (generate); agentless passive 0.28 → 0.19 → 0.13. Downtoners show no effect |
 | **Hedges / boosters** | Rate of hedging (*may, might, suggest*) and boosting (*clearly, significantly, crucial*) words per 1k tokens | Boosters ↑ | Lexicon-based. Small frozen lexicons (`LEXICON_VERSION = v0`) in `linguistic.py`, matched on lemmas |
+
+**Parser.** `en_core_web_sm` (pilot). The transformer parser `en_core_web_trf` (`LARGE_SPACY_MODEL`) was tested on all 224 pilot benchmark texts: condition means differed by at most 0.005 for shares and 1.2 per 1k words for rates, and every metric kept the same order of conditions. The small parser therefore stays the default for full texts (the transformer parser is much slower on 1,400 full papers); `trf` re-checks a random subset in the full study.
+
+## 1b. Change measures (benchmark only, `metrics/change.py`)
+
+| Metric | Computation | Pilot (proofread / rewrite / generate) |
+|---|---|---|
+| **Edit ratio** | (characters deleted + characters added) / original length (Park et al. 2026); measures editing volume, where edit distance counts minimum operations | 0.015 / 0.51 / 1.46 |
+| **Number recall** | Share of the original's numbers that appear in the output: a factual-preservation check | 0.97 / 0.84 / 0.66 |
+
+Rewrite lost about 1 in 6 numbers although the prompt said to keep every number. The full benchmark checks why (reformatting such as "95 %" → "95%", or real loss).
 
 ## 3. Semantic (embedding space)
 
-Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole study (fast, runs on the Mac GPU). SPECTER2 is scientific-domain but needs adapter loading. Revisit only if the pilot shows that MiniLM cannot separate topics.
+Embedding models: `sentence-transformers/all-MiniLM-L6-v2` (22M parameters, pilot) and `Qwen/Qwen3-Embedding-0.6B` (`LARGE_EMBEDDING_MODEL`: 0.6B parameters, 1,024 dimensions, reads 32k tokens, so a whole section fits in one pass). The full study reports the large model and checks every result with MiniLM: a semantic finding counts only if both models agree. On the pilot both give the same content-preservation ladder (Qwen3: 0.999 / 0.972 / 0.868).
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
@@ -42,6 +62,11 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 | **Content preservation** *(benchmark only)* | Cosine similarity of the intervention output to the original abstract | proofread > rewrite > generate | Sanity check that the conditions differ as intended |
 | **Within-topic dispersion** | Mean pairwise cosine distance among abstracts of the same topic and year | ↓ over time = **convergence** | Sensitive to sample size. Subsample to equal *n* per cell |
 | **Distance to human centroid** | Cosine distance to the 2020 same-topic centroid | ↑ after 2023 | Topic drift is a confound. Use the topic-stratified sample |
+| **Local coherence** (per text) | Mean and std of cosine similarity between consecutive sentences (`local_coherence`, `sentence_features`) | Mean ↑, std ↓ (smoother text) | Pilot: no effect for proofread or rewrite; generate is *less* coherent (MiniLM 0.46 → 0.43). Exploratory |
+| **Semantic spread** (per text) | Mean cosine distance of a text's sentences to its own centroid (`semantic_spread`) | ↓ (one idea restated) | Pilot: rewrite slightly lower (0.287 → 0.272), generate higher. Exploratory |
+| **Vendi score** (group) | exp(entropy of the eigenvalues of K/n), K = cosine similarity matrix (Friedman & Dieng 2023): the effective number of distinct texts | ↓ (homogenisation) | Compare groups of equal *n* (or report Vendi / n). Notices clusters that mean pairwise distance misses. Pilot: generate less diverse with MiniLM (0.77 → 0.72 per text), not with Qwen3 |
+| **Nearest-neighbour similarity** (per text) | Mean cosine similarity to the *k* = 5 most similar texts of the same subdomain and year (`knn_similarity`) | ↑ (typicality) | Needs the topic-stratified sample |
+| **Abstract–body similarity** (per paper) | Cosine similarity between a paper's abstract and its full-text embedding | Open question: an abstract generated from the paper may sit closer to it | Uses `rowwise_similarity`; full-text level only |
 | **Projection on the AI direction** | Project the embedding onto (AI-condition centroid − human centroid), learned on the benchmark | ↑ after 2023 | Learn on the benchmark, apply to the longitudinal corpus, and never mix the two sets |
 
 ## 4. Composite AI-presence score and calibration (full study)
@@ -52,7 +77,8 @@ Embedding model: `sentence-transformers/all-MiniLM-L6-v2`, fixed for the whole s
 4. **Calibrate:**
    - *False-positive rate:* the share of held-out pre-2022 human abstracts that score above the threshold.
    - *Synthetic bounds:* the score distribution under `proofread` (lower bound of detectable AI presence) and under `generate` (upper bound).
-5. **Estimate prevalence** per year and domain. Either (a) take the mean score's position between the human and AI bounds, or (b) use a distributional mixture estimate in the style of Liang et al. (2024): fit α in `P_year = (1−α)·P_human + α·P_AI` by maximum likelihood. Option (b) is more principled. Do (a) first.
+5. **Estimate prevalence** per year and domain (`analysis/prevalence.py`). Either (a) take the mean score's position between the human and AI bounds, or (b) use a distributional mixture estimate in the style of Liang et al. (2024): fit α in `P_year = (1−α)·P_human + α·P_AI` by maximum likelihood. Option (b) is more principled; `estimate_alpha` / `fit_alpha` implement it on binary word occurrence (tested: recovers a known 30 % mixture within ±3 points). Liang et al. use adjectives only, without technical terms; the vocabulary is a parameter.
+6. **Correct for false positives** with the Rogan–Gladen estimator (`rogan_gladen`), as Elazar & Antoniak (2026) do: specificity is measured on pre-ChatGPT papers, sensitivity on the benchmark.
 
 ## 5. Reporting conventions
 
