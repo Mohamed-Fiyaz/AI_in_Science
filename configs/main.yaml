@@ -1,0 +1,30 @@
+# Main longitudinal corpus (RQ1). About 100 papers per domain and year, spread evenly
+# over six subdomains per domain, so that a change over time is measured within
+# topics and not caused by a shifting topic mix. 2020-2022 = pre-ChatGPT human baseline.
+#
+#   .venv/bin/python scripts/build_corpus.py configs/main.yaml
+#   .venv/bin/python scripts/fetch_fulltext.py --corpus main
+seed: 2027
+years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+arxiv:          # primary category -> papers per year
+  cs.CL: 17     # computation and language (NLP): closest to LLMs as a research topic
+  cs.LG: 17     # machine learning
+  cs.CV: 17     # computer vision
+  cs.CR: 17     # cryptography and security
+  cs.SE: 17     # software engineering
+  cs.HC: 17     # human-computer interaction: closer to social-science writing
+pubmed:         # MeSH term (includes all narrower terms) -> papers per year
+  Neoplasms: 17                             # C04 oncology
+  Cardiovascular Diseases: 17               # C14 cardiology
+  Nervous System Diseases: 17               # C10 neurology
+  Infections: 17                            # C01 infectious disease; holds COVID-19, a
+                                            #     non-AI shock to compare against (2020-22)
+  Mental Disorders: 17                      # F03 psychiatry
+  Nutritional and Metabolic Diseases: 17    # C18 diabetes, obesity, metabolism
+filters:
+  min_words: 100
+  max_words: 400
+  max_revision_days: 180   # arXiv only: drop papers revised long after v1
+  require_fulltext: true   # arXiv v1 HTML / PubMed Central open access
+  exclude_reviews: true    # arXiv only (PubMed excludes reviews by publication type):
+                           # surveys and position papers, see data/clean.py

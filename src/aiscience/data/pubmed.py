@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 import pandas as pd
 
+from .clean import clean_abstract
 from .http import cached_get
 from .schema import normalise_whitespace
 
@@ -121,6 +122,8 @@ def parse_efetch(xml_text: str) -> list[dict]:
         cit = art.find("MedlineCitation")
         article = cit.find("Article")
         sections = article.findall("Abstract/AbstractText")
+        # Section labels (BACKGROUND, METHODS, ...) are XML attributes, so itertext()
+        # leaves them out: structured abstracts become one paragraph, like arXiv ones.
         abstract = " ".join(normalise_whitespace("".join(s.itertext())) for s in sections)
         title = normalise_whitespace("".join(article.find("ArticleTitle").itertext()))
         pub_date = _date_from(article.find("ArticleDate")) or _date_from(
@@ -132,7 +135,8 @@ def parse_efetch(xml_text: str) -> list[dict]:
                 "id": f"pubmed:{cit.findtext('PMID')}",
                 "pmcid": pmcid,
                 "title": title,
-                "abstract": abstract,
+                "abstract_raw": abstract,
+                "abstract": clean_abstract(abstract),
                 "structured": len(sections) > 1 or any(s.get("Label") for s in sections),
                 "v1_date": pub_date,
                 "last_date": pub_date,
@@ -153,11 +157,15 @@ def sample(
     candidates_per_day: int = 5,
     max_days_tried: int = 60,
     require_fulltext: bool = False,
+    exclude: set[str] | frozenset[str] = frozenset(),
 ) -> pd.DataFrame:
     """Sample ``n`` English research articles indexed with ``mesh_term`` published in ``year``.
 
     Picks random days of the year and takes one eligible article per day. With
     ``require_fulltext`` only PMC open-access articles with a usable body qualify.
+    IDs in ``exclude`` are never picked: an article indexed under two sampled MeSH
+    terms (e.g. a brain tumour: Neoplasms and Nervous System Diseases) enters the
+    corpus once, and a held-out set can exclude the main corpus.
     """
     from . import fulltext  # local import: fulltext imports this module
 
@@ -178,6 +186,7 @@ def sample(
             for r in fetch_records(subset)
             if min_words <= len(r["abstract"].split()) <= max_words
             and r["id"] not in {c["id"] for c in chosen}
+            and r["id"] not in exclude
         ]
         if require_fulltext:
             eligible = [r for r in eligible if fulltext.has_fulltext(r)]

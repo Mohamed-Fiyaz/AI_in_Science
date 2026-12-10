@@ -1,0 +1,32 @@
+# Held-out benchmark set (RQ2): pre-ChatGPT abstracts that are NOT in the main corpus,
+# so the AI-intervention benchmark never shares papers with the longitudinal analysis
+# it is used to calibrate. Same subdomains and filters as configs/main.yaml.
+# Build main first: this config excludes every paper listed in its manifest.
+#
+#   .venv/bin/python scripts/build_corpus.py configs/benchmark.yaml
+#   .venv/bin/python scripts/run_intervention.py --corpus benchmark \
+#       --config configs/intervention_main.yaml
+seed: 2028
+years: [2020, 2021, 2022]   # papers from December 2022 are dropped later (after ChatGPT)
+exclude_manifests:
+  - configs/manifests/main_ids.csv
+arxiv:
+  cs.CL: 3
+  cs.LG: 3
+  cs.CV: 3
+  cs.CR: 3
+  cs.SE: 3
+  cs.HC: 3
+pubmed:
+  Neoplasms: 3
+  Cardiovascular Diseases: 3
+  Nervous System Diseases: 3
+  Infections: 3
+  Mental Disorders: 3
+  Nutritional and Metabolic Diseases: 3
+filters:
+  min_words: 100
+  max_words: 400
+  max_revision_days: 180
+  require_fulltext: false  # the benchmark uses abstracts only
+  exclude_reviews: true

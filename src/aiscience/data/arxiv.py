@@ -15,6 +15,7 @@ from datetime import date, datetime, timedelta
 
 import pandas as pd
 
+from .clean import clean_abstract, is_review_title
 from .http import cached_get
 from .schema import CHATGPT_RELEASE, normalise_whitespace
 
@@ -39,6 +40,7 @@ def parse_feed(xml_text: str) -> list[dict]:
         primary = entry.find("arxiv:primary_category", _NS)
         published = datetime.fromisoformat(entry.findtext("atom:published", namespaces=_NS))
         updated = datetime.fromisoformat(entry.findtext("atom:updated", namespaces=_NS))
+        raw = normalise_whitespace(entry.findtext("atom:summary", namespaces=_NS))
         records.append(
             {
                 "id": f"arxiv:{match.group(1)}",
@@ -47,7 +49,8 @@ def parse_feed(xml_text: str) -> list[dict]:
                 "v1_date": published.date(),
                 "last_date": updated.date(),
                 "title": normalise_whitespace(entry.findtext("atom:title", namespaces=_NS)),
-                "abstract": normalise_whitespace(entry.findtext("atom:summary", namespaces=_NS)),
+                "abstract_raw": raw,
+                "abstract": clean_abstract(raw),
             }
         )
     return records
@@ -85,6 +88,8 @@ def sample(
     max_words: int = 400,
     max_days_tried: int = 60,
     require_fulltext: bool = False,
+    exclude_reviews: bool = False,
+    exclude: set[str] | frozenset[str] = frozenset(),
 ) -> pd.DataFrame:
     """Sample ``n`` papers with primary category ``category`` first submitted in ``year``.
 
@@ -92,6 +97,8 @@ def sample(
     day, which spreads the sample over the year instead of clustering it in
     January (the API's default sort order). With ``require_fulltext`` a pick
     without a usable v1 HTML full text is replaced by another paper of that day.
+    ``exclude_reviews`` drops surveys, reviews and position papers (by title);
+    IDs in ``exclude`` (e.g. papers already in another corpus) are never picked.
     """
     from . import fulltext
 
@@ -110,6 +117,8 @@ def sample(
             for r in fetch_day(category, day)
             if r["category"] == category
             and r["id"] not in seen
+            and r["id"] not in exclude
+            and not (exclude_reviews and is_review_title(r["title"]))
             and is_clean_version(r, max_revision_days)
             and min_words <= len(r["abstract"].split()) <= max_words
         ]
