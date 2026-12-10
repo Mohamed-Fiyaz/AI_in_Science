@@ -18,6 +18,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 08.12.2026 | **Benchmark results updated** to the 10 abstracts all three models have completed (Groq models: 23/23; Gemini: 10/23). The ladder holds (proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.87–0.90), and all three models now move marker words, lexical diversity, reading grade and passive voice in the same directions under rewriting and generation. Gemini calls now time out after 3 minutes, and a model is paused after 3 failures in a row. |
 | 09.12.2026 | Gemini at 16/23; benchmark results updated to the 16 shared abstracts. Directions unchanged. |
 | 09.12.2026 | **Two research questions**, as in the project proposal: RQ1 (change over time) and RQ2 (effect of AI assistance). Calibration and false-positive analysis are the step that links them, not a separate question. **Gemini model named exactly:** the config now requests `gemini-3.6-flash`, the version that served every Gemini output; earlier records keep `requested_model: gemini-3.5-flash`. |
+| 10.12.2026 | Gemini at 20/23; benchmark results updated to the 20 shared abstracts (directions unchanged). The intervention viewer now renders from a data file in the browser, with filters and word-level differences. |
 
 ## Next
 - Gemini outputs for the remaining pre-ChatGPT abstracts (daily), then update the benchmark results in `PILOT.md`.

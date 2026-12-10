@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI interventions viewer</title>
+<!--
+  Interactive viewer for the AI-intervention benchmark. This page holds no data:
+  it loads ../data/processed/<corpus>_interventions.js, which
+  scripts/view_interventions.py writes locally (the data folder is not committed).
+
+    .venv/bin/python scripts/view_interventions.py --corpus pilot
+    open reports/interventions.html              (or ...interventions.html?corpus=<name>)
+-->
+<style>
+  :root {
+    --ink: #191919; --ink-2: #666; --grid: #e5e5e5; --surface: #fff; --panel: #f7f7f7;
+    --del-bg: #fbe9e7; --del-ink: #9f2a1f; --ins-bg: #e3f3e8; --ins-ink: #1b6e3a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.55 -apple-system, system-ui, "Segoe UI", sans-serif;
+         color: var(--ink); background: var(--surface); }
+  header { position: sticky; top: 0; z-index: 2; background: var(--surface);
+           border-bottom: 1px solid var(--grid); padding: .8rem 1.5rem; }
+  h1 { font-size: 1.2rem; margin: 0 0 .2rem; }
+  .sub { color: var(--ink-2); font-size: .85rem; }
+  .controls { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; align-items: center;
+              margin-top: .6rem; font-size: .88rem; }
+  .controls fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: .6rem;
+                       align-items: center; }
+  .controls legend { float: left; color: var(--ink-2); margin-right: .3rem; padding: 0; }
+  input[type=search], select { font: inherit; padding: .25rem .45rem;
+       border: 1px solid #ccc; border-radius: 4px; }
+  input[type=search] { width: 16rem; }
+  main { max-width: 1150px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+  .paper { border-bottom: 1px solid var(--grid); padding: 1.4rem 0; }
+  .paper h2 { font-size: 1.05rem; margin: 0 0 .15rem; }
+  .meta { color: var(--ink-2); font-size: .82rem; margin-bottom: .6rem; }
+  .original { background: var(--panel); border-radius: 6px; padding: .7rem .9rem; }
+  .cond { margin-top: .9rem; }
+  .cond > summary { cursor: pointer; font-weight: 600; font-size: .95rem; }
+  .cond-note { color: var(--ink-2); font-weight: 400; font-size: .82rem; }
+  .grid { display: grid; gap: .8rem; margin-top: .5rem;
+          grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .version { border: 1px solid var(--grid); border-radius: 6px; padding: .6rem .8rem; }
+  .vhead { display: flex; align-items: center; gap: .45rem; font-size: .85rem;
+           font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .served { color: var(--ink-2); font-weight: 400; }
+  .chips { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
+  .chip { font-size: .75rem; color: var(--ink-2); border: 1px solid var(--grid);
+          border-radius: 999px; padding: .05rem .5rem; white-space: nowrap; }
+  .chip b { color: var(--ink); font-weight: 600; }
+  .text { margin: .3rem 0 0; }
+  del { background: var(--del-bg); color: var(--del-ink); }
+  ins { background: var(--ins-bg); color: var(--ins-ink); text-decoration: none; }
+  .facts { white-space: pre-wrap; font-size: .82rem; color: #444; background: var(--panel);
+           border-radius: 4px; padding: .45rem .6rem; margin: .3rem 0; }
+  .facts-label { font-size: .75rem; color: var(--ink-2); text-transform: uppercase;
+                 letter-spacing: .03em; }
+  .missing { color: var(--ink-2); font-style: italic; font-size: .85rem; }
+  .empty, .error { margin: 3rem auto; max-width: 640px; color: var(--ink-2); }
+  .error code { background: var(--panel); padding: .1rem .3rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AI interventions on pre-ChatGPT abstracts</h1>
+  <div class="sub" id="summary">Loading…</div>
+  <div class="controls" id="controls" hidden>
+    <input type="search" id="q" placeholder="Search title, ID or text…" aria-label="Search">
+    <label>Domain <select id="domain"><option value="">all</option></select></label>
+    <fieldset id="conds"><legend>Conditions</legend></fieldset>
+    <fieldset id="models"><legend>Models</legend></fieldset>
+    <label><input type="checkbox" id="diff" checked> mark changes</label>
+    <label><input type="checkbox" id="expand"> expand all</label>
+  </div>
+</header>
+<main id="list"></main>
+
+<script>
+"use strict";
+// Fixed model colours in fixed order (validated categorical palette; see the report figures).
+const PALETTE = ["#257de0", "#f47230", "#00b894", "#7b61c9", "#8a8a8a"];
+const NOTES = {
+  proofread: "fix errors only; marks show every change",
+  rewrite: "improve clarity and flow; marks show changes",
+  generate: "written from the title and extracted facts only, without seeing the abstract",
+};
+
+const corpus = new URLSearchParams(location.search).get("corpus") || "pilot";
+const script = document.createElement("script");
+script.src = `../data/processed/${encodeURIComponent(corpus)}_interventions.js`;
+script.onload = () => window.INTERVENTIONS ? start(window.INTERVENTIONS) : fail();
+script.onerror = fail;
+document.head.appendChild(script);
+
+function fail() {
+  document.getElementById("summary").textContent = "No data loaded.";
+  const box = el("div", "error");
+  box.append("Data file not found for corpus “" + corpus + "”. Create it with ",
+    el("code", null, `.venv/bin/python scripts/view_interventions.py --corpus ${corpus}`),
+    " and reload this page.");
+  document.getElementById("list").append(box);
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+// Lookalike characters compared as equal, so that e.g. gpt-oss's non-breaking hyphen
+// (U+2011) in "β‑lapachone" does not show up as an edit. The metrics normalise them too.
+const LOOKALIKE = /[\u2010\u2011\u2012\u2013\u00ad]/g;
+const norm = w => w.replace(LOOKALIKE, "-").replace(/[\u2018\u2019]/g, "'")
+                   .replace(/[\u201c\u201d]/g, '"').replace(/\u00a0/g, " ");
+
+// Word-level diff (longest common subsequence). Returns [[op, words], ...], op in = - +;
+// unchanged words are taken from b (the AI version).
+function diffWords(a, b) {
+  const ka = a.map(norm), kb = b.map(norm);
+  const n = a.length, m = b.length;
+  const L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--)
+      L[i][j] = ka[i] === kb[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+  const out = [];
+  const push = (op, w) => {
+    const last = out[out.length - 1];
+    if (last && last[0] === op) last[1].push(w); else out.push([op, [w]]);
+  };
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (ka[i] === kb[j]) { push("=", b[j]); i++; j++; }
+    else if (L[i + 1][j] >= L[i][j + 1]) push("-", a[i++]);
+    else push("+", b[j++]);
+  }
+  while (i < n) push("-", a[i++]);
+  while (j < m) push("+", b[j++]);
+  return out;
+}
+
+function renderDiff(original, text) {
+  const frag = document.createDocumentFragment();
+  for (const [op, words] of diffWords(original.split(/\s+/), text.split(/\s+/))) {
+    const s = words.join(" ");
+    frag.append(op === "=" ? document.createTextNode(s) : el(op === "-" ? "del" : "ins", null, s));
+    frag.append(" ");
+  }
+  return frag;
+}
+
+function fmt(key, v) {
+  const digits = key === "mattr" || key === "passive_rate" ? 3 : 1;
+  const s = v.toFixed(digits);
+  return (v > 0 ? "+" : v < 0 ? "−" : "±") + s.replace("-", "");
+}
+
+function start(data) {
+  const colour = Object.fromEntries(data.models.map((m, i) => [m, PALETTE[i % PALETTE.length]]));
+  const byPaper = new Map(data.papers.map(p => [p.id, []]));
+  for (const v of data.versions) byPaper.get(v.orig_id)?.push(v);
+
+  document.getElementById("summary").textContent =
+    `${data.papers.length} abstracts · ${data.versions.length} AI versions · ` +
+    `corpus “${data.corpus}” · data generated ${data.generated} · ` +
+    `chips: change vs. the original · red, struck through: removed · green: added`;
+
+  const domainSel = document.getElementById("domain");
+  for (const d of [...new Set(data.papers.map(p => p.domain))].sort())
+    domainSel.append(new Option(d, d));
+  const checks = (id, items, dot) => {
+    const box = document.getElementById(id);
+    for (const it of items) {
+      const lab = el("label");
+      const cb = el("input"); cb.type = "checkbox"; cb.checked = true; cb.value = it;
+      if (dot) { const d = el("span", "dot"); d.style.background = colour[it];
+                 d.style.display = "inline-block"; d.style.marginRight = ".25rem"; lab.append(d); }
+      lab.append(cb, " " + it);
+      box.append(lab);
+    }
+  };
+  checks("conds", data.conditions, false);
+  checks("models", data.models, true);
+  document.getElementById("controls").hidden = false;
+
+  const controls = ["q", "domain", "diff", "expand"].map(id => document.getElementById(id));
+  for (const c of controls) c.addEventListener("input", draw);
+  for (const id of ["conds", "models"])
+    document.getElementById(id).addEventListener("change", draw);
+
+  function selected(id) {
+    return new Set([...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value));
+  }
+
+  function draw() {
+    const q = document.getElementById("q").value.trim().toLowerCase();
+    const domain = domainSel.value;
+    const conds = selected("conds"), models = selected("models");
+    const showDiff = document.getElementById("diff").checked;
+    const expand = document.getElementById("expand").checked;
+    const list = document.getElementById("list");
+    list.replaceChildren();
+    let shown = 0;
+
+    for (const p of data.papers) {
+      if (domain && p.domain !== domain) continue;
+      const versions = byPaper.get(p.id) || [];
+      if (q && ![p.title, p.id, p.abstract, ...versions.map(v => v.text)]
+            .some(t => t.toLowerCase().includes(q))) continue;
+      shown++;
+
+      const sec = el("section", "paper");
+      sec.append(el("h2", null, p.title));
+      const done = versions.length, total = data.models.length * data.conditions.length;
+      sec.append(el("div", "meta", `${p.id} · ${p.domain} · ${p.year} · ${done} of ${total} AI versions`));
+      const orig = el("div", "original");
+      orig.append(el("div", "facts-label", "Original abstract"), el("p", "text", p.abstract));
+      sec.append(orig);
+
+      for (const c of data.conditions) {
+        if (!conds.has(c)) continue;
+        const det = el("details", "cond");
+        det.open = expand;
+        const sum = el("summary", null, c + " ");
+        sum.append(el("span", "cond-note", "— " + NOTES[c]));
+        det.append(sum);
+        const grid = el("div", "grid");
+        for (const m of data.models) {
+          if (!models.has(m)) continue;
+          const v = versions.find(x => x.condition === c && x.model === m);
+          const box = el("div", "version");
+          const head = el("div", "vhead");
+          const dot = el("span", "dot"); dot.style.background = colour[m];
+          head.append(dot, m);
+          if (v && v.served !== m) head.append(el("span", "served", `served: ${v.served}`));
+          if (v && v.requested !== m) head.append(el("span", "served", `requested as ${v.requested}`));
+          box.append(head);
+          if (!v) { box.append(el("div", "missing", "not processed yet")); grid.append(box); continue; }
+          if (v.deltas) {
+            const chips = el("div", "chips");
+            for (const [k, label] of Object.entries(data.delta_labels)) {
+              if (v.deltas[k] == null) continue;
+              const chip = el("span", "chip", label + " ");
+              chip.append(el("b", null, fmt(k, v.deltas[k])));
+              chips.append(chip);
+            }
+            box.append(chips);
+          }
+          if (c === "generate" && v.facts) {
+            box.append(el("div", "facts-label", "Facts given to the model"),
+                       el("div", "facts", v.facts));
+          }
+          const body = el("p", "text");
+          if (showDiff && c !== "generate") body.append(renderDiff(p.abstract, v.text));
+          else body.textContent = v.text;
+          box.append(body);
+          grid.append(box);
+        }
+        det.append(grid);
+        sec.append(det);
+      }
+      list.append(sec);
+    }
+    if (!shown) list.append(el("p", "empty", "No abstract matches the filters."));
+  }
+  draw();
+}
+</script>
+</body>
+</html>

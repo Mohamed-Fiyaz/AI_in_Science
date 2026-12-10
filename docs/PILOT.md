@@ -14,9 +14,9 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 - **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
-  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and has completed 16 so far (status 09.12.2026). Models are compared on the 16 abstracts that all three have completed; the numbers are updated as Gemini finishes the rest.
+  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and has completed 20 so far (status 10.12.2026). Models are compared on the 20 abstracts that all three have completed; the numbers are updated as Gemini finishes the rest.
 - **Main observations** (directions only; *n* is too small for claims):
-  1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.86–0.89.
+  1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.85–0.89.
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
   3. Full papers show the post-ChatGPT shift more clearly than abstracts. In CS, the reading-grade effect is Cliff's δ = 0.83 in full text vs 0.27 in abstracts; in biomed, the marker-word effect is 0.55 vs 0.04.
   4. Marker words alone are unreliable. In a larger sample of CS abstracts, their rate rose until 2025 and then fell back to below the 2022 level in 2026.
@@ -89,15 +89,15 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
 
 ## 3. Results
 
-### 3.1 The AI conditions form a ladder (benchmark, n = 16 abstracts per model)
+### 3.1 The AI conditions form a ladder (benchmark, n = 20 abstracts per model)
 
 Cosine similarity of the AI version to the original abstract:
 
 | Model | proofread | rewrite | generate |
 |---|---|---|---|
-| Gemini 3.6 Flash | 0.998 | 0.962 | 0.892 |
-| gpt-oss-120b | 0.996 | 0.952 | 0.865 |
-| Qwen 3.8 27B | 0.999 | 0.974 | 0.856 |
+| Gemini 3.6 Flash | 0.997 | 0.963 | 0.887 |
+| gpt-oss-120b | 0.996 | 0.951 | 0.866 |
+| Qwen 3.8 27B | 0.998 | 0.972 | 0.847 |
 
 Proofreading leaves the text almost unchanged; generation changes it the most. The conditions therefore cover a range of AI involvement, which is what the comparison with real papers (RQ1) needs as a reference.
 
@@ -105,13 +105,13 @@ Proofreading leaves the text almost unchanged; generation changes it the most. T
 
 | Model / condition | Marker words / 1k | MATTR | FK grade | Passive share |
 |---|---|---|---|---|
-| Gemini 3.6 Flash, rewrite | +1.8 | +0.041 | +1.8 | −0.04 |
-| Gemini 3.6 Flash, generate | +4.6 | +0.067 | +3.1 | −0.11 |
-| gpt-oss, rewrite | +1.1 | +0.046 | +0.9 | −0.10 |
-| gpt-oss, generate | +1.7 | +0.080 | +1.5 | −0.13 |
-| Qwen, rewrite | +2.1 | +0.028 | +1.5 | −0.03 |
-| Qwen, generate | +7.1 | +0.089 | +2.8 | −0.15 |
-| any model, proofread | ≈ 0 | ≈ 0 | ≤ +0.2 | ≈ 0 |
+| Gemini 3.6 Flash, rewrite | +2.2 | +0.036 | +2.0 | −0.02 |
+| Gemini 3.6 Flash, generate | +3.6 | +0.061 | +3.5 | −0.14 |
+| gpt-oss, rewrite | +0.9 | +0.038 | +1.0 | −0.10 |
+| gpt-oss, generate | +2.0 | +0.069 | +1.9 | −0.13 |
+| Qwen, rewrite | +2.7 | +0.026 | +1.7 | −0.04 |
+| Qwen, generate | +6.9 | +0.080 | +3.4 | −0.18 |
+| any model, proofread | ≈ 0 | ≈ 0 | ≤ +0.1 | ≈ 0 |
 
 All four metrics move in the same direction for every model under rewriting and generation; the size of the change differs by model (Qwen adds the most marker words, gpt-oss the fewest).
 

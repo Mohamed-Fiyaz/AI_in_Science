@@ -161,28 +161,29 @@ Sections by type:
 
 | model | condition | marker_rate | mattr | sent_len_mean | flesch_kincaid_grade | passive_rate | noun_verb_ratio | similarity |
 |---|---|---|---|---|---|---|---|---|
-| gemini-3.6-flash | generate | 4.56 | 0.0666 | 0.797 | 3.1 | -0.11 | -0.168 | 0.892 |
-| gemini-3.6-flash | proofread | -0.00908 | -0.0011 | 0.0614 | -0.0511 | 0.00694 | 0.00999 | 0.998 |
-| gemini-3.6-flash | rewrite | 1.79 | 0.0407 | 0.562 | 1.81 | -0.0378 | -0.0685 | 0.962 |
-| openai/gpt-oss-120b | generate | 1.71 | 0.0804 | -0.527 | 1.52 | -0.126 | 0.0178 | 0.865 |
-| openai/gpt-oss-120b | proofread | 0.0118 | -0.00111 | -0.212 | 0.14 | 0.0151 | -0.00834 | 0.996 |
-| openai/gpt-oss-120b | rewrite | 1.06 | 0.0459 | -1.47 | 0.919 | -0.0998 | -0.0573 | 0.952 |
-| qwen/qwen3.8-27b | generate | 7.07 | 0.0885 | -1.67 | 2.81 | -0.153 | -0.258 | 0.856 |
-| qwen/qwen3.8-27b | proofread | 0.00425 | 7.14e-05 | -0.0235 | -0.0223 | 0.00694 | 0.0207 | 0.999 |
-| qwen/qwen3.8-27b | rewrite | 2.13 | 0.0278 | 0.7 | 1.46 | -0.0296 | -0.0845 | 0.974 |
+| gemini-3.6-flash | generate | 3.62 | 0.0608 | 0.686 | 3.52 | -0.136 | -0.166 | 0.887 |
+| gemini-3.6-flash | proofread | -0.00727 | -0.00173 | 0.0701 | -0.0339 | 0.00556 | 0.0102 | 0.997 |
+| gemini-3.6-flash | rewrite | 2.16 | 0.0359 | 0.933 | 1.99 | -0.0232 | -0.11 | 0.963 |
+| openai/gpt-oss-120b | generate | 2.01 | 0.0688 | -0.468 | 1.93 | -0.133 | -0.0871 | 0.866 |
+| openai/gpt-oss-120b | proofread | 0.0121 | -0.00167 | -0.251 | 0.121 | 0.0121 | -0.0219 | 0.996 |
+| openai/gpt-oss-120b | rewrite | 0.862 | 0.0381 | -1.46 | 1.03 | -0.0995 | -0.135 | 0.951 |
+| qwen/qwen3.8-27b | generate | 6.94 | 0.0795 | -1 | 3.37 | -0.183 | -0.236 | 0.847 |
+| qwen/qwen3.8-27b | proofread | 0.00881 | -0.00023 | -0.00595 | -0.0123 | 0.00556 | 0.0187 | 0.998 |
+| qwen/qwen3.8-27b | rewrite | 2.73 | 0.0262 | 1.14 | 1.68 | -0.0391 | -0.134 | 0.972 |
 
 ## Token usage
 
 | model | input_tokens | output_tokens |
 |---|---|---|
-| gemini-3.6-flash | 1.48e+04 | 1.29e+04 |
-| openai/gpt-oss-120b | 1.81e+04 | 1.6e+04 |
-| qwen/qwen3.8-27b | 1.52e+04 | 1.42e+04 |
+| gemini-3.6-flash | 1.77e+04 | 1.54e+04 |
+| openai/gpt-oss-120b | 2.19e+04 | 1.92e+04 |
+| qwen/qwen3.8-27b | 1.82e+04 | 1.68e+04 |
 
 ## Requested vs. served model versions
 
 | requested_model | served by |
 |---|---|
 | gemini-3.5-flash | gemini-3.6-flash |
+| gemini-3.6-flash | gemini-3.6-flash |
 | openai/gpt-oss-120b | openai/gpt-oss-120b |
 | qwen/qwen3.8-27b | qwen/qwen3.8-27b |

@@ -63,7 +63,8 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/build_corpus.py` | Samples the corpus described by a config; writes the corpus Parquet and the ID manifest |
 | `scripts/fetch_fulltext.py` | Fetches and cleans full texts for a corpus; writes section table + status manifest |
 | `scripts/run_intervention.py` | Runs the AI conditions on balanced pre-ChatGPT abstracts. `--only groq`, `--list-groq-models`, `--list-gemini-models` |
-| `scripts/view_interventions.py` | Writes `data/processed/<corpus>_interventions.html`: each base abstract next to all its AI versions, with words removed/added by proofreading and rewriting highlighted and the facts used for generation shown. Local only (contains paper abstracts). |
+| `scripts/view_interventions.py` | Exports the AI outputs (with each version's metric changes) to `data/processed/<corpus>_interventions.js` for the viewer `reports/interventions.html`. The data file stays local (it contains paper abstracts). |
+| `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
@@ -114,13 +115,13 @@ Abstract embeddings projected onto their first two principal components. Colour 
 ### `pilot_intervention.png`
 Change of each metric between an original pre-ChatGPT abstract and its AI version, per condition and model.
 - **How to read:** 0 = unchanged. Proofread should stay near 0 (control); rewrite and generate should move in the same direction as the post-2022 shift.
-- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Rewrite moves the same four metrics in the same directions, less strongly; on average gpt-oss adds the fewest marker words, Qwen the most. Sentence length and noun/verb ratio do not move consistently. *n* = 16 abstracts per model (those all three models have completed).
+- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Rewrite moves the same four metrics in the same directions, less strongly; on average gpt-oss adds the fewest marker words, Qwen the most. Sentence length and noun/verb ratio do not move consistently. *n* = 20 abstracts per model (those all three models have completed).
 
 ![](../reports/figures/pilot_intervention.png)
 
 ### `pilot_preservation.png`
 Cosine similarity of each AI version to its original (content preservation).
-- **Currently:** proofread ≈ 0.998 > rewrite ≈ 0.95–0.97 > generate ≈ 0.86–0.89. The three conditions form the intended ladder of intervention strength.
+- **Currently:** proofread ≈ 0.998 > rewrite ≈ 0.95–0.97 > generate ≈ 0.85–0.89. The three conditions form the intended ladder of intervention strength.
 
 ![](../reports/figures/pilot_preservation.png)
 
