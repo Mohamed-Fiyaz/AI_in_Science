@@ -44,7 +44,7 @@ All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested und
 | | Pilot (small sample, done) | Full study (not started) |
 |---|---|---|
 | **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,430 papers: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml)); yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
-| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 20 of 23 so far) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants; 4 models (adds Gemma 4 31B; Gemini on a fixed subset) ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)) |
+| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 20 of 23; final) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
 | **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
 The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
@@ -59,13 +59,13 @@ The pilot showed what to change before collecting the full corpus:
 | Abstract cleaning (LaTeX, URLs, publisher and registry boilerplate) and no surveys or position papers | Such strings and paper types change over the years for reasons unrelated to writing style (arXiv stopped accepting CS surveys in late 2025) |
 | Held-out benchmark abstracts | The benchmark calibrates the longitudinal analysis, so the two must not share papers |
 | Prompt variants, target length, stress test without "AI words" | One fixed prompt leaves its own fingerprint; pilot rewrites were 7–17 % shorter; authors now avoid publicised words |
-| Larger models: Qwen3-Embedding-0.6B (embeddings), Gemma 4 31B (benchmark), transformer parser as a check | Results must not depend on a small model; on the pilot, both larger models confirm the small models' results |
+| Larger models: Qwen3-Embedding-0.6B (embeddings), transformer parser as a check, and self-hosted large open-weight LLMs on GPUs for the benchmark | Results must not depend on a small model; on the pilot, the larger embedding model and parser confirm the small models' results. Self-hosting also removes the free-tier quotas that limited the pilot |
 | More semantic and grammatical metrics, a prevalence estimator | Marker words alone are unreliable; new metrics from the literature ([`docs/LITERATURE.md`](docs/LITERATURE.md)) |
 | A trend design instead of before/after only, main metrics named in advance, multiple-testing correction | Separates the ChatGPT effect from trends that started earlier, and keeps many metrics from producing chance findings |
 
 ## Pilot results
 
-The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (Gemini at 20 of 23 so far, limited by its free tier; models are compared on the abstracts all three have completed). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
+The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (Gemini on 20 of 23, limited by its free tier; models are compared on the 20 abstracts all three completed). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
 
 - **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite 0.95–0.97, generate 0.85–0.89.
 - **Rewriting and generation move the metrics in the same directions as real papers after 2022:** more marker words, higher lexical diversity and reading grade, less passive voice. Proofreading changes almost nothing.

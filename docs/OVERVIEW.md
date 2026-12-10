@@ -74,7 +74,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `configs/main.yaml` | Full longitudinal corpus: 6 arXiv categories + 6 MeSH branches × 17 papers × 7 years (≈ 1,430 papers), reviews excluded |
 | `configs/benchmark.yaml` | Held-out pre-ChatGPT abstracts for the full AI benchmark (3 per subdomain and year, 2020–2022), excluding every main-corpus paper |
 | `configs/intervention.yaml` | Pilot benchmark: models (with free-tier throttles), system prompt and condition prompts |
-| `configs/intervention_main.yaml` | Full benchmark: prompt variants per condition, `rewrite_avoid` stress test, Gemma 4 31B added, Gemini on a fixed subset |
+| `configs/intervention_main.yaml` | Full benchmark prompts: variants per condition, `rewrite_avoid` stress test. The model list is provisional (free-tier models); the full benchmark will use self-hosted LLMs |
 | `configs/manifests/` | Committed IDs that define the frozen corpora (`pilot_ids.csv`) and full-text status (`pilot_fulltext.csv`) |
 | `tests/` | Offline unit tests (no network): data parsing, full-text cleaning, metrics on toy strings, intervention runner with fake providers |
 | `notebooks/` | Exploration only; reusable logic lives in `src/` |

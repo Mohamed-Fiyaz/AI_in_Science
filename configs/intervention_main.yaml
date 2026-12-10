@@ -4,6 +4,10 @@
 #   .venv/bin/python scripts/run_intervention.py --corpus benchmark \
 #       --config configs/intervention_main.yaml
 #
+# The MODEL LIST BELOW IS PROVISIONAL: the full benchmark will run on larger open-weight
+# LLMs self-hosted on GPUs (HPC), which needs a provider for the self-hosted server
+# (an OpenAI-compatible endpoint, e.g. vLLM). Prompts and conditions stay as they are.
+#
 # Changes from the pilot prompts, and why:
 # - Each condition has several phrasings (variants). One fixed prompt can leave its own
 #   fingerprint on the output; researchers phrase requests in many ways. The variant is

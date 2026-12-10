@@ -14,7 +14,7 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 - **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
-  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and has completed 20 so far (status 10.12.2026). Models are compared on the 20 abstracts that all three have completed; the numbers are updated as Gemini finishes the rest.
+  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and completed 20; the pilot benchmark is closed there (10.12.2026), because the full benchmark moves to self-hosted models. Models are compared on the 20 abstracts that all three completed.
 - **Main observations** (directions only; *n* is too small for claims):
   1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.85–0.89.
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
@@ -208,7 +208,7 @@ This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words
 ## 6. Next steps
 
 1. **Full longitudinal corpus:** about 100 papers per domain and year (≈ 1,400), stratified by topic, all with full text. A corpus card records exclusion counts.
-2. **Full benchmark:** 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus, under all three conditions. gpt-oss and Qwen run on all of them, Gemini on a subset. A data-driven marker list is derived from the outputs.
+2. **Full benchmark:** 100–150 pre-ChatGPT abstracts held out from the longitudinal corpus, under all conditions, run on larger open-weight LLMs self-hosted on GPUs (HPC), without free-tier quotas. A data-driven marker list is derived from the outputs.
 3. **Calibration:** combine the metrics that respond consistently to AI into an interpretable score. Measure its false-positive rate on held-out human papers, then estimate AI influence per year and domain with confidence intervals.
 4. **Convergence:** semantic dispersion within domain and topic over time.
 
