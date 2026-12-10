@@ -119,7 +119,7 @@ Sentence length and the noun/verb ratio do not move consistently across models. 
 
 Figures: `pilot_intervention.png`, `pilot_preservation.png`.
 
-### 3.3 Real papers before vs. after ChatGPT (n = 12 pre, 16 post per domain)
+### 3.3 Real papers before vs. after ChatGPT (n = 12 before, 16 after in CS; 11 before, 17 after in biomed)
 
 Cliff's δ, post vs. pre (> 0 means higher after ChatGPT):
 
