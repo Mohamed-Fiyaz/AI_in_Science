@@ -148,7 +148,9 @@ def fig_levels(effects: pd.DataFrame, out: Path) -> None:
                        linewidth=1.5, zorder=3)  # fmt: skip
         ax.set_yticks(range(len(metrics)), [KEY_METRICS[m] for m in metrics])
         ax.set_xlim(-1, 1)
-        ax.set_title(DOMAIN_LABEL[dom], fontsize=10, color=INK, loc="left")
+        n = effects[(effects.domain == dom) & (effects.level == "abstract")].iloc[0]
+        ax.set_title(f"{DOMAIN_LABEL[dom]} · n = {n['n pre']} before, {n['n post']} after",
+                     fontsize=10, color=INK, loc="left")  # fmt: skip
         ax.set_xlabel("Cliff's δ, post- vs. pre-ChatGPT (> 0: higher after)", color=INK_2,
                       fontsize=9)  # fmt: skip
         style_axes(ax)
@@ -158,9 +160,7 @@ def fig_levels(effects: pd.DataFrame, out: Path) -> None:
     handles = [plt.Line2D([], [], marker="o", linestyle="", color=c, markersize=7,
                           label=LEVEL_LABEL[lv]) for lv, c in levels.items()]  # fmt: skip
     fig.legend(handles=handles, loc="upper right", ncol=2, frameon=False, fontsize=9)
-    n_pre, n_post = effects["n pre"].iloc[0], effects["n post"].iloc[0]
-    title = (f"Same papers, two text levels: change after ChatGPT "
-             f"(n = {n_pre} pre, {n_post} post per domain)")  # fmt: skip
+    title = "Same papers, two text levels: change after ChatGPT"
     fig.suptitle(title, x=0.01, ha="left", fontsize=12, color=INK)
     fig.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(out, dpi=200)
