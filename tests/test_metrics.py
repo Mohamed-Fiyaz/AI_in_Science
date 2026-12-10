@@ -96,3 +96,13 @@ def test_cliffs_delta_and_bootstrap():
     assert cliffs_delta([1, 2], [1, 2]) == 0.0
     lo, hi = bootstrap_ci([1.0, 2.0, 3.0, 4.0, 5.0])
     assert lo <= 3.0 <= hi
+
+
+def test_cliffs_delta_ci_brackets_the_estimate():
+    from aiscience.analysis.stats import cliffs_delta, cliffs_delta_ci
+
+    rng = np.random.default_rng(1)
+    a, b = rng.normal(1, 1, 30), rng.normal(0, 1, 30)
+    lo, hi = cliffs_delta_ci(a, b)
+    assert -1 <= lo <= cliffs_delta(a, b) <= hi <= 1
+    assert cliffs_delta_ci([1], [2]) != cliffs_delta_ci([1], [2])  # nan for n < 2

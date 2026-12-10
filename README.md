@@ -60,7 +60,7 @@ The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI
 
 ![Change after ChatGPT in abstracts vs. full papers](reports/figures/pilot_levels.png)
 
-All pilot figures and how to read them: [`docs/OVERVIEW.md`](docs/OVERVIEW.md#5-figures-reportsfigures). Tables: [`reports/pilot_summary.md`](reports/pilot_summary.md).
+All pilot figures and how to read them: [`docs/OVERVIEW.md`](docs/OVERVIEW.md#5-figures-reportsfigures). **Results tables** (study design, sample, metrics, RQ1 effects with confidence intervals, RQ2 effects, and how the two compare): [`reports/pilot_tables.md`](reports/pilot_tables.md). All raw tables: [`reports/pilot_summary.md`](reports/pilot_summary.md).
 
 ## Getting started
 

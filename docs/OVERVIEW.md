@@ -125,8 +125,10 @@ Cosine similarity of each AI version to its original (content preservation).
 
 ![](../reports/figures/pilot_preservation.png)
 
-## 6. Tables: `reports/pilot_summary.md`
-Generated with the figures:
+## 6. Tables
+`reports/pilot_tables.md`: curated results tables, generated with the figures: what the pilot did, sample per year, metric definitions, RQ1 before/after effects (Cliff's δ with bootstrap CIs) and means, RQ2 similarity and metric changes per model and condition, a comparison of the AI effects with the real-paper effects, semantic dispersion per year, and the marker-word side study.
+
+`reports/pilot_summary.md`: all raw tables, generated with the figures:
 - Corpus counts per level.
 - Full-text coverage (words and sections per paper, section types).
 - Yearly means per level.

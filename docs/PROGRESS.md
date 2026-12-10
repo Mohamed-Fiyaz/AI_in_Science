@@ -19,6 +19,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 09.12.2026 | Gemini at 16/23; benchmark results updated to the 16 shared abstracts. Directions unchanged. |
 | 09.12.2026 | **Two research questions**, as in the project proposal: RQ1 (change over time) and RQ2 (effect of AI assistance). Calibration and false-positive analysis are the step that links them, not a separate question. **Gemini model named exactly:** the config now requests `gemini-3.6-flash`, the version that served every Gemini output; earlier records keep `requested_model: gemini-3.5-flash`. |
 | 10.12.2026 | Gemini at 20/23; benchmark results updated to the 20 shared abstracts (directions unchanged). The intervention viewer now renders from a data file in the browser, with filters and word-level differences. |
+| 10.12.2026 | Curated results tables (`reports/pilot_tables.md`), regenerated with the report: RQ1 effects now carry 95% bootstrap CIs, and a table compares the direction of AI effects with the change in real papers (4 of 6 key metrics agree fully or partly). |
 
 ## Next
 - Gemini outputs for the remaining pre-ChatGPT abstracts (daily), then update the benchmark results in `PILOT.md`.
