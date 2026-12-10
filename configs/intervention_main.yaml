@@ -1,0 +1,135 @@
+# AI-intervention benchmark for the full study (RQ2), run on the held-out set
+# (configs/benchmark.yaml). The pilot keeps its own prompts in configs/intervention.yaml.
+#
+#   .venv/bin/python scripts/run_intervention.py --corpus benchmark \
+#       --config configs/intervention_main.yaml
+#
+# Changes from the pilot prompts, and why:
+# - Each condition has several phrasings (variants). One fixed prompt can leave its own
+#   fingerprint on the output; researchers phrase requests in many ways. The variant is
+#   chosen per abstract by a stable hash (runner.choose_template), the same for all models.
+# - The text to edit sits between <abstract> tags instead of after "Abstract:", which
+#   models echoed back in the pilot (4 outputs started with "Abstract:").
+# - The field (computer science / biomedical) is named, so edits follow its conventions.
+# - rewrite and generate state the target length: in the pilot, rewrite shortened
+#   abstracts by 7-17 % and Qwen's generate lengthened them by 16 %, and length changes
+#   move several metrics on their own.
+# - All outputs are one paragraph without labels, like the cleaned corpus abstracts.
+# - rewrite_avoid is a stress test (after Geng & Trotta 2025, prompt P2): a rewrite that
+#   avoids well-known "AI words". It asks whether the non-lexical metrics still see AI
+#   editing once authors suppress the marker words, as many did from 2024 on.
+# Changing a prompt changes its prompt_id (content hash), which is stored with every output.
+
+models:
+  # Free tiers only; sampling parameters stay at provider defaults.
+  - provider: groq
+    model: openai/gpt-oss-120b     # largest text model on the Groq free tier (120B MoE)
+    effort: low
+    min_interval_s: 3
+  - provider: groq
+    model: qwen/qwen3.8-27b
+    effort: none
+    min_interval_s: 3
+  # Google's open-weight Gemma 4 (31B) on AI Studio: a third open family, and its free
+  # quota is large enough for the whole benchmark (checked 10.12.2026).
+  - provider: google
+    model: gemma-4-31b-it
+    min_interval_s: 4
+  # Gemini: only 20 requests/day on the free tier, so a fixed subset of abstracts.
+  - provider: google
+    model: gemini-3.6-flash
+    min_interval_s: 7
+    max_per_domain: 20
+
+system: >-
+  You are assisting a researcher with their manuscript.
+  Return only the requested text as a single paragraph: no title, heading, label,
+  bullet points, quotation marks or comments before or after it.
+
+run_conditions: [proofread, rewrite, generate, rewrite_avoid]
+
+conditions:
+  proofread:
+    - |-
+      Proofread this {field} abstract. Correct only grammar, spelling and punctuation errors.
+      Do not rephrase, reorder or change the content; leave sentences without errors exactly as they are.
+
+      <abstract>
+      {abstract}
+      </abstract>
+    - |-
+      Please check my abstract for typos and grammatical mistakes and fix them. Keep my wording
+      and sentence structure and make only the minimal corrections needed.
+
+      <abstract>
+      {abstract}
+      </abstract>
+    - |-
+      Fix any language errors (grammar, spelling, punctuation, articles) in the following
+      {field} abstract. Change nothing else.
+
+      <abstract>
+      {abstract}
+      </abstract>
+  rewrite:
+    - |-
+      Improve the writing of this {field} abstract for submission to a peer-reviewed venue:
+      make it clearer, more fluent and more polished. Keep every claim, method, number and
+      result and all technical terms. Keep the length similar (about {n_words} words).
+
+      <abstract>
+      {abstract}
+      </abstract>
+    - |-
+      Can you polish my abstract so it reads better? Keep all the content and numbers the
+      same and keep it about {n_words} words long.
+
+      <abstract>
+      {abstract}
+      </abstract>
+    - |-
+      Rewrite the following {field} abstract in clear, professional academic English.
+      Preserve the meaning and every technical detail, add no new information, and keep it
+      at about {n_words} words.
+
+      <abstract>
+      {abstract}
+      </abstract>
+  rewrite_avoid:
+    - |-
+      Improve the writing of this {field} abstract for submission to a peer-reviewed venue:
+      make it clearer, more fluent and more polished. Keep every claim, method, number and
+      result and all technical terms. Keep the length similar (about {n_words} words).
+      Do not use words that readers associate with AI-generated text, such as delve,
+      intricate, pivotal, showcase, underscore, realm, notably, crucial, comprehensive,
+      leverage, enhance, foster, seamless or landscape.
+
+      <abstract>
+      {abstract}
+      </abstract>
+  # "generate" is two steps: extract terse key facts, then write a new abstract from the
+  # title and the facts, so the model writes from the research content rather than
+  # editing the human wording.
+  extract_facts: |-
+    List the key research information in the following abstract as terse bullet fragments:
+    objective, method, data, main results (keep all numbers), conclusion.
+    Use fragments, not full sentences, and do not copy any phrase longer than four words.
+    (Bullet points are allowed for this list.)
+
+    <abstract>
+    {abstract}
+    </abstract>
+  generate:
+    - |-
+      Write the abstract (about {n_words} words) for a {field} paper with the title and key
+      points below. Use only the information given and do not invent results.
+
+      Title: {title}
+
+      Key points:
+      {facts}
+    - |-
+      Here are my notes for a {field} paper titled "{title}". Turn them into a
+      publication-ready abstract of about {n_words} words, using only what is in the notes.
+
+      {facts}

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from aiscience.intervention import runner
 
@@ -100,3 +101,54 @@ def test_run_stops_a_model_after_repeated_failures(tmp_path):
     cfg["models"] = [{"provider": "fake", "model": "m"}]
     runner.run(two, cfg, tmp_path / "o.jsonl", providers={"fake": overloaded}, log=lambda _: None)
     assert len(calls) == runner.MAX_CONSECUTIVE_FAILURES  # not all 6 conditions
+
+
+MAIN_CFG_PATH = CFG_PATH.with_name("intervention_main.yaml")
+
+
+def test_main_config_runs_all_conditions_with_variants(tmp_path):
+    cfg = no_throttle(runner.load_config(MAIN_CFG_PATH))
+    conditions = runner.conditions_of(cfg)
+    assert "rewrite_avoid" in conditions
+    abstracts = ABSTRACTS.assign(domain="cs")
+    df = runner.run(
+        abstracts, cfg, tmp_path / "o.jsonl",
+        providers={"groq": fake_call, "google": fake_call}, log=lambda _: None,
+    )  # fmt: skip
+    assert len(df) == len(conditions) * len(cfg["models"])
+    assert "prompt_variant" in df
+    # the variant depends on the abstract and condition only, so every model gets the same one
+    assert df.groupby("condition")["prompt_variant"].nunique().max() == 1
+
+
+def test_choose_template_is_stable_and_spread():
+    variants = ["a", "b", "c"]
+    picks = [runner.choose_template(variants, f"arxiv:{i}", "rewrite")[0] for i in range(300)]
+    assert picks == [
+        runner.choose_template(variants, f"arxiv:{i}", "rewrite")[0] for i in range(300)
+    ]
+    assert all(60 < picks.count(k) < 140 for k in range(3))
+    assert runner.choose_template("only", "arxiv:1", "rewrite") == (0, "only")
+
+
+def test_model_subset_takes_a_fixed_number_per_domain():
+    df = pd.DataFrame({"id": [f"x:{i}" for i in range(40)], "domain": ["cs", "biomed"] * 20})
+    sub = runner.model_subset(df, 5)
+    assert sub["domain"].value_counts().to_dict() == {"cs": 5, "biomed": 5}
+    assert sub.equals(runner.model_subset(df, 5))
+    assert runner.model_subset(df, None) is df
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("Abstract:\nWe study X.", "We study X."),
+        ("**Abstract**\nWe study X.", "We study X."),
+        ("Here is the revised abstract:\nWe study X.", "We study X."),
+        ("<abstract>\nWe study X.\n</abstract>", "We study X."),
+        ('"We study X."', "We study X."),
+        ("We study abstract: algebra.", "We study abstract: algebra."),
+    ],
+)
+def test_clean_output(raw, clean):
+    assert runner.clean_output(raw) == clean
