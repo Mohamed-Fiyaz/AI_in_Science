@@ -65,18 +65,18 @@ Sections by type:
 |---|---|---|---|---|---|---|---|
 | biomed | 2020 | 0.517 | 0.765 | 25.3 | 13.4 | 0.487 | 2.71 |
 | biomed | 2021 | 0.653 | 0.781 | 22.7 | 13.2 | 0.459 | 2.73 |
-| biomed | 2022 | 0.303 | 0.757 | 26.6 | 12.6 | 0.556 | 2.95 |
+| biomed | 2022 | 0.405 | 0.757 | 26.6 | 12.6 | 0.556 | 2.95 |
 | biomed | 2023 | 0.511 | 0.789 | 25.4 | 13.1 | 0.491 | 2.79 |
 | biomed | 2024 | 1.37 | 0.78 | 24.8 | 14.4 | 0.439 | 2.61 |
-| biomed | 2025 | 3.62 | 0.785 | 23.5 | 13.6 | 0.424 | 2.77 |
+| biomed | 2025 | 3.71 | 0.785 | 23.5 | 13.6 | 0.424 | 2.77 |
 | biomed | 2026 | 2.33 | 0.793 | 24 | 13.6 | 0.465 | 2.69 |
 | cs | 2020 | 1.23 | 0.779 | 20.5 | 12.6 | 0.311 | 2.14 |
-| cs | 2021 | 1.28 | 0.78 | 22.7 | 12.6 | 0.304 | 2.31 |
+| cs | 2021 | 1.37 | 0.78 | 22.7 | 12.6 | 0.304 | 2.31 |
 | cs | 2022 | 1.62 | 0.784 | 18.9 | 11.7 | 0.269 | 2.18 |
 | cs | 2023 | 3 | 0.786 | 21.1 | 13.9 | 0.184 | 2.04 |
 | cs | 2024 | 2.69 | 0.794 | 20.7 | 14 | 0.231 | 2.25 |
 | cs | 2025 | 5.65 | 0.796 | 21.8 | 14 | 0.277 | 2.18 |
-| cs | 2026 | 0.73 | 0.851 | 23 | 15 | 0.182 | 2.62 |
+| cs | 2026 | 0.802 | 0.851 | 23 | 15 | 0.182 | 2.62 |
 
 ## Yearly means: introductions
 
@@ -113,13 +113,13 @@ Sections by type:
 | abstract | biomed | flesch_kincaid_grade | 14.8 | 15.7 | 0.0588 |
 | abstract | biomed | passive_rate | 0.348 | 0.305 | -0.0374 |
 | abstract | biomed | noun_verb_ratio | 2.59 | 3.04 | 0.316 |
-| fulltext | cs | marker_rate | 1.38 | 3.02 | 0.312 |
+| fulltext | cs | marker_rate | 1.41 | 3.04 | 0.323 |
 | fulltext | cs | mattr | 0.781 | 0.807 | 0.49 |
 | fulltext | cs | sent_len_mean | 20.7 | 21.7 | 0.292 |
 | fulltext | cs | flesch_kincaid_grade | 12.3 | 14.2 | 0.833 |
 | fulltext | cs | passive_rate | 0.295 | 0.218 | -0.573 |
 | fulltext | cs | noun_verb_ratio | 2.21 | 2.27 | 0.125 |
-| fulltext | biomed | marker_rate | 0.513 | 1.86 | 0.551 |
+| fulltext | biomed | marker_rate | 0.55 | 1.88 | 0.519 |
 | fulltext | biomed | mattr | 0.766 | 0.787 | 0.508 |
 | fulltext | biomed | sent_len_mean | 25.1 | 24.3 | 0.00535 |
 | fulltext | biomed | flesch_kincaid_grade | 13.1 | 13.7 | 0.0909 |
@@ -161,23 +161,23 @@ Sections by type:
 
 | model | condition | marker_rate | mattr | sent_len_mean | flesch_kincaid_grade | passive_rate | noun_verb_ratio | similarity |
 |---|---|---|---|---|---|---|---|---|
-| gemini-3.6-flash | generate | 3.62 | 0.0608 | 0.686 | 3.52 | -0.136 | -0.166 | 0.887 |
-| gemini-3.6-flash | proofread | -0.00727 | -0.00173 | 0.0701 | -0.0339 | 0.00556 | 0.0102 | 0.997 |
-| gemini-3.6-flash | rewrite | 2.16 | 0.0359 | 0.933 | 1.99 | -0.0232 | -0.11 | 0.963 |
-| openai/gpt-oss-120b | generate | 2.01 | 0.0688 | -0.468 | 1.93 | -0.133 | -0.0871 | 0.866 |
-| openai/gpt-oss-120b | proofread | 0.0121 | -0.00167 | -0.251 | 0.121 | 0.0121 | -0.0219 | 0.996 |
-| openai/gpt-oss-120b | rewrite | 0.862 | 0.0381 | -1.46 | 1.03 | -0.0995 | -0.135 | 0.951 |
-| qwen/qwen3.8-27b | generate | 6.94 | 0.0795 | -1 | 3.37 | -0.183 | -0.236 | 0.847 |
-| qwen/qwen3.8-27b | proofread | 0.00881 | -0.00023 | -0.00595 | -0.0123 | 0.00556 | 0.0187 | 0.998 |
-| qwen/qwen3.8-27b | rewrite | 2.73 | 0.0262 | 1.14 | 1.68 | -0.0391 | -0.134 | 0.972 |
+| gemini-3.6-flash | generate | 4.28 | 0.0657 | 0.0933 | 3.47 | -0.164 | -0.141 | 0.889 |
+| gemini-3.6-flash | proofread | 0.0129 | -0.00103 | 0.0736 | -0.00391 | 0.00483 | 0.0147 | 0.997 |
+| gemini-3.6-flash | rewrite | 2.61 | 0.0371 | 0.852 | 2.11 | -0.0761 | -0.109 | 0.963 |
+| openai/gpt-oss-120b | generate | 2.79 | 0.074 | -0.565 | 2.15 | -0.151 | -0.101 | 0.871 |
+| openai/gpt-oss-120b | proofread | 0.0297 | 0.00023 | -0.32 | 0.132 | 0.0105 | -0.0278 | 0.996 |
+| openai/gpt-oss-120b | rewrite | 1.22 | 0.0415 | -1.44 | 1.17 | -0.135 | -0.134 | 0.953 |
+| qwen/qwen3.8-27b | generate | 6.9 | 0.0843 | -1.25 | 3.41 | -0.206 | -0.194 | 0.852 |
+| qwen/qwen3.8-27b | proofread | 0.00766 | 0.000433 | -0.0179 | -0.00667 | 0.00483 | 0.0163 | 0.998 |
+| qwen/qwen3.8-27b | rewrite | 2.68 | 0.0282 | 1.18 | 1.76 | -0.0595 | -0.111 | 0.972 |
 
 ## Token usage
 
 | model | input_tokens | output_tokens |
 |---|---|---|
-| gemini-3.6-flash | 1.77e+04 | 1.54e+04 |
-| openai/gpt-oss-120b | 2.19e+04 | 1.92e+04 |
-| qwen/qwen3.8-27b | 1.82e+04 | 1.68e+04 |
+| gemini-3.6-flash | 1.98e+04 | 1.71e+04 |
+| openai/gpt-oss-120b | 2.47e+04 | 2.12e+04 |
+| qwen/qwen3.8-27b | 2.05e+04 | 1.87e+04 |
 
 ## Requested vs. served model versions
 

@@ -44,7 +44,7 @@ All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested und
 | | Pilot (small sample, done) | Full study (not started) |
 |---|---|---|
 | **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,430 papers: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml)); yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
-| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (Gemini: 20 of 23; final) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
+| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (complete for all 3 models) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
 | **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
 The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
@@ -65,12 +65,12 @@ The pilot showed what to change before collecting the full corpus:
 
 ## Pilot results
 
-The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (Gemini on 20 of 23, limited by its free tier; models are compared on the 20 abstracts all three completed). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
+The pilot covers 56 papers (4 CS + 4 biomedical per year, 2020–2026) and an AI experiment on all 23 of its pre-ChatGPT abstracts with 3 LLMs (all 23 × 3 × 3 outputs complete). It validates the pipeline. With *n* this small, the numbers below are directions, not findings.
 
-- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.998, rewrite 0.95–0.97, generate 0.85–0.89.
+- **The AI conditions form a clear ladder.** Similarity of the AI version to the original: proofread ≈ 0.997, rewrite 0.95–0.97, generate 0.85–0.89.
 - **Rewriting and generation move the metrics in the same directions as real papers after 2022:** more marker words, higher lexical diversity and reading grade, less passive voice. Proofreading changes almost nothing.
-- **Full papers show the post-ChatGPT shift more clearly than abstracts.** For example, the biomedical marker-word effect is Cliff's δ = 0.55 in full text vs 0.04 in abstracts.
-- **Marker words are unreliable on their own.** In a larger check (40 CS abstracts per year), their rate rose from 1.9 per 1,000 tokens (2022) to 4.8 (2025), then fell back to 1.1 in 2026. This is consistent with authors and newer models avoiding publicised words, so the project combines many metrics instead of relying on vocabulary.
+- **Full papers show the post-ChatGPT shift more clearly than abstracts.** For example, the biomedical marker-word effect is Cliff's δ = 0.52 in full text vs 0.04 in abstracts.
+- **Marker words are unreliable on their own.** In a larger check (40 CS abstracts per year), their rate rose from 2.1 per 1,000 tokens (2022) to 4.8 (2025), then fell back to 0.9 in 2026. This is consistent with authors and newer models avoiding publicised words, so the project combines many metrics instead of relying on vocabulary.
 
 ![What AI rewriting and generation change in an abstract, per model](reports/figures/pilot_intervention.png)
 

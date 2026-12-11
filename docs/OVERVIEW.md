@@ -108,7 +108,7 @@ Yearly mean of six key metrics per domain, 2020–2026. The dashed line marks Ch
 ### `pilot_levels.png`
 Cliff's δ between post- and pre-ChatGPT papers for each metric, comparing abstracts (blue) with full papers (orange) of the *same* papers.
 - **How to read:** δ ranges from −1 to 1. Values above 0 mean the metric is higher after ChatGPT; 0.33 counts as a medium effect and 0.47 as large.
-- **Currently:** full papers show the same directions as abstracts, but larger (biomed marker words: δ 0.55 vs 0.04). This supports analysing full papers.
+- **Currently:** full papers show the same directions as abstracts, but larger (biomed marker words: δ 0.52 vs 0.04). This supports analysing full papers.
 
 ![](../reports/figures/pilot_levels.png)
 
@@ -121,7 +121,7 @@ Abstract embeddings projected onto their first two principal components. Colour 
 ### `pilot_intervention.png`
 Change of each metric between an original pre-ChatGPT abstract and its AI version, per condition and model.
 - **How to read:** 0 = unchanged. Proofread should stay near 0 (control); rewrite and generate should move in the same direction as the post-2022 shift.
-- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Rewrite moves the same four metrics in the same directions, less strongly; on average gpt-oss adds the fewest marker words, Qwen the most. Sentence length and noun/verb ratio do not move consistently. *n* = 20 abstracts per model (those all three models have completed).
+- **Currently:** proofread stays at ≈ 0 on every metric. Under generate, all three models raise marker words, lexical diversity and reading grade, and lower passive voice. Rewrite moves the same four metrics in the same directions, less strongly; on average gpt-oss adds the fewest marker words, Qwen the most. Sentence length and noun/verb ratio do not move consistently. *n* = 23 abstracts per model.
 
 ![](../reports/figures/pilot_intervention.png)
 

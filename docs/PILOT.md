@@ -14,11 +14,11 @@ All numbers come from `reports/pilot_summary.md`, produced by `scripts/pilot_rep
 
 - **Goal.** Validate the full pipeline, from paper selection to metrics, figures and a controlled AI experiment, on a small sample before scaling up. - **Scale.**
   - 56 papers: 4 CS + 4 biomedical for every year 2020–2026, each analysed as abstract, full text and introduction.
-  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. gpt-oss and Qwen are complete. Gemini is limited to 20 requests per day on its free tier and completed 20; the pilot benchmark is closed there (10.12.2026), because the full benchmark moves to self-hosted models. Models are compared on the 20 abstracts that all three completed.
+  - A controlled experiment on every pre-ChatGPT pilot abstract (23: 12 CS, 11 biomed) × 3 AI conditions × 3 LLMs = 207 AI texts. All three models are complete (Gemini's free tier allows 20 requests per day, so its outputs were collected over several days, finishing 11.12.2026).
 - **Main observations** (directions only; *n* is too small for claims):
   1. The three AI conditions form a clear ladder of intervention strength. Similarity to the original: proofread ≈ 0.998 > rewrite 0.95–0.97 > generate 0.85–0.89.
   2. Rewriting and generation move four of the six key metrics in the same direction as real papers after 2022: more marker words, higher lexical diversity, higher reading grade, less passive voice.
-  3. Full papers show the post-ChatGPT shift more clearly than abstracts. In CS, the reading-grade effect is Cliff's δ = 0.83 in full text vs 0.27 in abstracts; in biomed, the marker-word effect is 0.55 vs 0.04.
+  3. Full papers show the post-ChatGPT shift more clearly than abstracts. In CS, the reading-grade effect is Cliff's δ = 0.83 in full text vs 0.27 in abstracts; in biomed, the marker-word effect is 0.52 vs 0.04.
   4. Marker words alone are unreliable. In a larger sample of CS abstracts, their rate rose until 2025 and then fell back to below the 2022 level in 2026.
 - **Status.** The pilot is complete and reproducible with four commands (see the README).
 
@@ -89,15 +89,15 @@ Only running prose is kept, split into sections. Removed: title, abstract, refer
 
 ## 3. Results
 
-### 3.1 The AI conditions form a ladder (benchmark, n = 20 abstracts per model)
+### 3.1 The AI conditions form a ladder (benchmark, n = 23 abstracts per model)
 
 Cosine similarity of the AI version to the original abstract:
 
 | Model | proofread | rewrite | generate |
 |---|---|---|---|
-| Gemini 3.6 Flash | 0.997 | 0.963 | 0.887 |
-| gpt-oss-120b | 0.996 | 0.951 | 0.866 |
-| Qwen 3.8 27B | 0.998 | 0.972 | 0.847 |
+| Gemini 3.6 Flash | 0.997 | 0.963 | 0.889 |
+| gpt-oss-120b | 0.996 | 0.953 | 0.871 |
+| Qwen 3.8 27B | 0.998 | 0.972 | 0.852 |
 
 Proofreading leaves the text almost unchanged; generation changes it the most. The conditions therefore cover a range of AI involvement, which is what the comparison with real papers (RQ1) needs as a reference.
 
@@ -105,12 +105,12 @@ Proofreading leaves the text almost unchanged; generation changes it the most. T
 
 | Model / condition | Marker words / 1k | MATTR | FK grade | Passive share |
 |---|---|---|---|---|
-| Gemini 3.6 Flash, rewrite | +2.2 | +0.036 | +2.0 | −0.02 |
-| Gemini 3.6 Flash, generate | +3.6 | +0.061 | +3.5 | −0.14 |
-| gpt-oss, rewrite | +0.9 | +0.038 | +1.0 | −0.10 |
-| gpt-oss, generate | +2.0 | +0.069 | +1.9 | −0.13 |
-| Qwen, rewrite | +2.7 | +0.026 | +1.7 | −0.04 |
-| Qwen, generate | +6.9 | +0.080 | +3.4 | −0.18 |
+| Gemini 3.6 Flash, rewrite | +2.6 | +0.037 | +2.1 | −0.08 |
+| Gemini 3.6 Flash, generate | +4.3 | +0.066 | +3.5 | −0.16 |
+| gpt-oss, rewrite | +1.2 | +0.041 | +1.2 | −0.14 |
+| gpt-oss, generate | +2.8 | +0.074 | +2.2 | −0.15 |
+| Qwen, rewrite | +2.7 | +0.028 | +1.8 | −0.06 |
+| Qwen, generate | +6.9 | +0.084 | +3.4 | −0.21 |
 | any model, proofread | ≈ 0 | ≈ 0 | ≤ +0.1 | ≈ 0 |
 
 All four metrics move in the same direction for every model under rewriting and generation; the size of the change differs by model (Qwen adds the most marker words, gpt-oss the fewest).
@@ -125,7 +125,7 @@ Cliff's δ, post vs. pre (> 0 means higher after ChatGPT):
 
 | Metric | CS abstract | CS full text | Biomed abstract | Biomed full text |
 |---|---|---|---|---|
-| Marker words | 0.18 | 0.31 | 0.04 | **0.55** |
+| Marker words | 0.18 | 0.32 | 0.04 | **0.52** |
 | Lexical diversity (MATTR) | 0.13 | **0.49** | 0.11 | **0.51** |
 | Mean sentence length | 0.21 | 0.29 | −0.11 | 0.01 |
 | Flesch–Kincaid grade | 0.27 | **0.83** | 0.06 | 0.09 |
@@ -145,10 +145,10 @@ The pilot's CS 2026 abstracts contained no marker words at all. To rule out nois
 
 | Year | Rate / 1k tokens [95% CI] | Share with ≥ 1 marker word | Most frequent stems |
 |---|---|---|---|
-| 2022 | 1.93 [0.91, 3.07] | 25% | leverag, enhanc, crucial |
-| 2024 | 4.42 [2.56, 6.59] | 48% | enhanc, leverag, comprehensive |
-| 2025 | 4.79 [2.83, 7.15] | 48% | leverag, enhanc, comprehensive |
-| 2026 | 1.07 [0.31, 2.01] | 15% | leverag, showcas, comprehensive |
+| 2022 | 2.08 [1.05, 3.24] | 28% | leverag, enhanc, crucial |
+| 2024 | 4.51 [2.61, 6.68] | 48% | enhanc, leverag, comprehensive |
+| 2025 | 4.83 [2.83, 7.19] | 48% | leverag, enhanc, comprehensive |
+| 2026 | 0.86 [0.29, 1.58] | 15% | enhanc, leverag, multifaceted |
 
 This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words are publicised as "AI words", authors avoid them, and newer models write differently. **A frozen word list can therefore suggest that AI use is falling when it is not.** This supports combining statistical, linguistic and semantic metrics, the core idea of the project.
 
@@ -176,7 +176,7 @@ This is consistent with human–LLM coevolution (Geng & Trotta 2025): once words
 | Full text is more sensitive than abstracts | RQ1 analyses full papers (plus abstract and introduction as separate levels); the benchmark stays on abstracts |
 | Only open-access biomed papers can be downloaded | Biomed is sampled from the PubMed Central open-access subset |
 | Marker words fall back in 2026; topic words cause false hits (*speech enhancement*) | Marker words are never used alone. The full benchmark derives a data-driven word list from the current models' outputs and reports it next to the frozen list |
-| Gemini's free tier allows only 20 requests/day | gpt-oss and Qwen (Groq) carry the full benchmark; Gemini runs on a subset |
+| Gemini's free tier allows only 20 requests/day | The full benchmark runs on self-hosted open-weight LLMs on GPUs, without quotas |
 | Model aliases change silently (3.5 requested, 3.6 served) | The served version is logged and reported per output |
 | Domains separate in embedding space | Convergence is measured within domain and topic |
 
