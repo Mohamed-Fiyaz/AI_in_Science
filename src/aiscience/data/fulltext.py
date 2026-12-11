@@ -25,6 +25,7 @@ import xml.etree.ElementTree as ET
 import requests
 
 from . import pubmed
+from .clean import URL_PATTERN
 from .http import cached_get
 from .schema import normalise_whitespace
 
@@ -47,16 +48,38 @@ SECTION_TYPES = (
     ("discussion", ("discussion", "limitation")),
     ("conclusion", ("conclusion", "summary", "future work", "concluding")),
 )  # fmt: skip
-#: Sections that are not part of the scientific prose.
+#: Sections that are not part of the scientific prose. Patterns name the boilerplate
+#: heading itself, so that topical headings ("Ethical implications", "Celebrity
+#: disclosure and stigma", "Conflict resolution") are kept.
+_ONLY = r"^\W*(?:[\dIVX.]+\W*)?(?:{})s?\W*$"  # the whole heading, optional numbering
 DROP_SECTIONS = re.compile(
-    r"acknowledg|funding|author contribution|conflict|competing interest|data availability|"
-    r"code availability|ethic|supplementary|supporting information|declaration|abbreviation|"
-    r"references|bibliography|appendix",
+    r"acknowledg|funding|author(?:ship)? contribution|authorship statement"
+    r"|conflicts? of interest|competing interest|data availability|code availability"
+    r"|ethics (?:statement|approval|declaration)|ethical (?:approval|statement)"
+    r"|supplementary|supporting information|declaration|abbreviation|bibliography|appendix"
+    r"|disclosure statement|financial disclosure|publisher.s note|consent (?:statement|for)"
+    r"|^\W*(?:[\dIVX.]+\W*)?references\b|" + _ONLY.format("ethics|disclosure|consent"),
     re.IGNORECASE,
 )
 _LTX_P = './/*[contains(concat(" ", @class, " "), " ltx_p ")]'
 MATH_PLACEHOLDER = "0"
 _EMPTY_BRACKETS = re.compile(r"\s*[\[(][\s,;–-]*[\])]")  # left over from removed citations
+#: Cross-references whose number was a removed link: "(Fig. )", "(Table , )".
+_EMPTY_XREF = re.compile(
+    r"\s*\((?:\s*(?:Supplementary\s+)?(?:Figs?\.?|Figures?|Tables?|Eqs?\.?|Equations?"
+    r"|Sections?|Appendix)\s*[,;–-]?\s*(?:and\s*)?)+\)"
+)
+#: Citations whose year was a removed link: "(Smith et al., )", "(Lee et al.; Wang, )".
+_EMPTY_CITATION = re.compile(r"\s*\((?=[^()]*(?:et al\.?|,)\s*\))[^()\d]{1,150}\)")
+#: LaTeX that arXiv failed to convert ("\\autoreffig:teaser", "\\State").
+_LATEX_RESIDUE = re.compile(r"\\[A-Za-z@]+[^\s()]*")
+#: Publisher notices printed in the paper body (arXiv versions of ACM/IEEE papers).
+_NOTICE = re.compile(
+    r"©\s*(?:\d{4}|IEEE|ACM|IFIP|the authors)|personal use of this material"
+    r"|this work has been (?:submitted|accepted)|permission to make digital or hard copies",
+    re.IGNORECASE,
+)
+_MAX_NOTICE_WORDS = 120
 _SPACE_BEFORE_PUNCT = re.compile(r"\s+([.,;:!?])")
 _NUMBERING = re.compile(r"^\s*(?:[IVXLC]+|\d+(?:\.\d+)*|[A-Z])[.)]?\s+")
 
@@ -72,7 +95,13 @@ def section_type(title: str) -> str:
 
 
 def _clean(paragraph: str) -> str:
-    text = _EMPTY_BRACKETS.sub("", normalise_whitespace(paragraph))
+    """Clean one paragraph; "" drops it (a publisher notice)."""
+    text = normalise_whitespace(paragraph)
+    if _NOTICE.search(text) and len(text.split()) <= _MAX_NOTICE_WORDS:
+        return ""
+    text = URL_PATTERN.sub("", _LATEX_RESIDUE.sub("", text))
+    text = _EMPTY_CITATION.sub("", _EMPTY_XREF.sub("", text))
+    text = _EMPTY_BRACKETS.sub("", text)
     return _SPACE_BEFORE_PUNCT.sub(r"\1", text)
 
 

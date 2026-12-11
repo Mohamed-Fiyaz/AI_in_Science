@@ -26,7 +26,16 @@ _LATEX_TEXT_CMD = re.compile(
     r"\\(?:emph|textit|textbf|texttt|textsc|mathrm|mathbf|text)\{([^{}]*)\}"
 )
 _LATEX_CMD = re.compile(r"\\[a-zA-Z]+\*?")
-_URL = re.compile(r"(?:https?://|www\.)\S+?(?=[\s)\]]|[.,;]?(?:\s|$))")
+_LATEX_ESCAPE = re.compile(r"\\([%&_#])")  # \% -> %
+_LATEX_UNICODE = re.compile(r"\\unicode\{x([0-9a-fA-F]{2,5})\}")
+#: Inline math that is only a symbol ("1.57$\\times$", "$\\sim$30%") is written as that
+#: symbol; only real formulas become the placeholder.
+_MATH_SYMBOLS = {
+    r"\times": "×", r"\sim": "~", r"\approx": "≈", r"\geq": "≥", r"\ge": "≥",
+    r"\leq": "≤", r"\le": "≤", r"\pm": "±", r"\rightarrow": "→", r"\to": "→",
+    r"\leftrightarrow": "↔", r"\%": "%",
+}  # fmt: skip
+URL_PATTERN = re.compile(r"(?:https?://|www\.)\S+?(?=[\s)\]]|[.,;]?(?:\s|$))")
 _SENTENCE = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9(])")
 
 #: Removed from the first match to the end of the abstract (they only occur as trailers).
@@ -48,11 +57,21 @@ _MAX_NOTE_WORDS = 25
 def _drop_note_sentences(text: str) -> str:
     kept = []
     for sent in _SENTENCE.split(text):
-        is_note = _URL.search(sent) or _REGISTRATION.search(sent)
+        is_note = URL_PATTERN.search(sent) or _REGISTRATION.search(sent)
         if is_note and len(sent.split()) <= _MAX_NOTE_WORDS:
             continue
-        kept.append(_URL.sub("", sent))
+        kept.append(URL_PATTERN.sub("", sent))
     return " ".join(kept)
+
+
+def _math(match: re.Match) -> str:
+    """Inline math -> its symbol if it is a single symbol, else the placeholder."""
+    inner = (match.group(1) or match.group(0).strip("$")).strip()
+    if inner in _MATH_SYMBOLS:
+        return _MATH_SYMBOLS[inner]
+    if inner and not re.search(r"[A-Za-z0-9\\]", inner):  # "-", ">", "β", "ε"
+        return inner
+    return f" {MATH_PLACEHOLDER} "
 
 
 def clean_abstract(text: str) -> str:
@@ -60,8 +79,10 @@ def clean_abstract(text: str) -> str:
     text = normalise_whitespace(text)
     text = _TRAILERS.sub("", text)
     text = _drop_note_sentences(text)
-    text = _INLINE_MATH.sub(f" {MATH_PLACEHOLDER} ", text)
+    text = _LATEX_UNICODE.sub(lambda m: chr(int(m.group(1), 16)), text)
+    text = _INLINE_MATH.sub(_math, text)
     text = _LATEX_TEXT_CMD.sub(r"\1", text)
+    text = _LATEX_ESCAPE.sub(r"\1", text)
     text = _LATEX_CMD.sub("", text).replace("{", "").replace("}", "")
     # Re-attach punctuation left after a removed string ("at ." -> "at."), but not
     # a decimal point ("P < .001" stays as it is).

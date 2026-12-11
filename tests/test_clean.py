@@ -47,3 +47,18 @@ def test_clean_abstract(raw, clean):
 )
 def test_is_review_title(title, is_review):
     assert is_review_title(title) is is_review
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        (r"a 1.57$\times$ speedup", "a 1.57× speedup"),
+        (r"about $\sim$30\% of", "about ~30% of"),
+        (r"self-guided$\unicode{x2013}$offering", "self-guided–offering"),
+        (r"with $β$ and $-$", "with β and -"),
+        (r"R\&D in my\_var", "R&D in my_var"),
+        (r"a $5\times5$ grid", "a 0 grid"),  # a real formula keeps the placeholder
+    ],
+)
+def test_symbol_math_and_escapes(raw, clean):
+    assert clean_abstract(raw) == clean

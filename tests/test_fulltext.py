@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from aiscience.data import fulltext
 from aiscience.metrics.semantic import chunk_words, embed_long
@@ -80,3 +81,47 @@ def test_embed_long_returns_unit_vectors_per_text():
     out = embed_long(["word " * 500, "short text"], max_words=200, embed_fn=fake_embed)
     assert out.shape == (2, 2)
     assert np.allclose(np.linalg.norm(out, axis=1), 1.0)
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("mediate binding (Figure ). These", "mediate binding. These"),
+        ("were expressed (Table , ) in both", "were expressed in both"),
+        ("with insomnia (Nofzinger et al., ). Sleep", "with insomnia. Sleep"),
+        ("calcium (Takadera et al.; Wang et al. ), which", "calcium, which"),
+        ("using HiNT (https://github.com/parklab/HiNT). The", "using HiNT. The"),
+        ("as shown (\\autoreffig:teaser) here", "as shown here"),
+        # kept: real content in brackets
+        (
+            "from Invitrogen (Carlsbad, CA) with (n = 5)",
+            "from Invitrogen (Carlsbad, CA) with (n = 5)",
+        ),
+        ("as shown in (Fig. 2) and", "as shown in (Fig. 2) and"),
+    ],
+)
+def test_clean_removes_leftover_references(raw, clean):
+    assert fulltext._clean(raw) == clean
+
+
+def test_clean_drops_publisher_notice():
+    assert fulltext._clean("© 2020 IEEE. Personal use of this material is permitted.") == ""
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["Acknowledgements", "7 Ethics", "Ethics statement", "Disclosures", "References and notes",
+     "Publisher’s note", "CRediT authorship contribution statement", "Conflict of Interest",
+     "Consent for publication", "Patient consent statement"],
+)  # fmt: skip
+def test_drop_sections_matches_boilerplate(title):
+    assert fulltext.DROP_SECTIONS.search(title)
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["Ethical implications", "How can celebrity disclosure reduce stigma?",
+     "Conflict resolution", "Informed consent and recruitment", "Related work and references"],
+)  # fmt: skip
+def test_drop_sections_keeps_topical_headings(title):
+    assert not fulltext.DROP_SECTIONS.search(title)
