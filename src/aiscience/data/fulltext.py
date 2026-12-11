@@ -245,6 +245,7 @@ def fetch_pmc(pmcid: str) -> list[dict]:
         namespace="fulltext_pmc",
         min_interval=pubmed.min_interval(),
         extra_params=pubmed.auth_params(),
+        retry_status=pubmed.RETRY_STATUS,
     )
     return parse_pmc_xml(xml_text)
 

@@ -18,6 +18,9 @@ RAW_DIR = Path(__file__).resolve().parents[3] / "data" / "raw"
 
 _last_call: dict[str, float] = {}
 
+#: Status codes worth retrying: rate limiting and temporary server errors.
+RETRY_STATUS = (429, 500, 502, 503)
+
 
 def _backoff(resp: requests.Response, min_interval: float, attempt: int) -> float:
     """Seconds to wait before retrying: the server's Retry-After if given, else
@@ -39,6 +42,7 @@ def cached_get(
     timeout: float = 60.0,
     retries: int = 5,
     extra_params: dict | None = None,
+    retry_status: tuple[int, ...] = RETRY_STATUS,
 ) -> str:
     """Return the response body for ``url?params``, from cache if available.
 
@@ -46,6 +50,7 @@ def cached_get(
     to the same ``namespace`` (arXiv asks for 3 s, NCBI for ~0.34 s).
     ``extra_params`` are sent but are not part of the cache key (API keys, contact
     details), so the cache is shared across users and never stores credentials.
+    ``retry_status`` lists the HTTP codes that are retried before giving up.
     """
     key_src = json.dumps({"url": url, "params": params}, sort_keys=True)
     key = hashlib.sha256(key_src.encode()).hexdigest()[:24]
@@ -67,7 +72,7 @@ def cached_get(
             continue
         if resp.status_code == 200:
             break
-        if resp.status_code in (429, 500, 502, 503) and attempt < retries - 1:
+        if resp.status_code in retry_status and attempt < retries - 1:
             time.sleep(_backoff(resp, min_interval, attempt))
             continue
         resp.raise_for_status()

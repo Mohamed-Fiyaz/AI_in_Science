@@ -16,10 +16,14 @@ from datetime import date, timedelta
 import pandas as pd
 
 from .clean import clean_abstract
+from .http import RETRY_STATUS as RETRY_STATUS_HTTP
 from .http import cached_get
 from .schema import normalise_whitespace
 
 BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+#: NCBI E-utilities sometimes answer a valid request with a temporary 400 under load
+#: (the same URL succeeds moments later), so 400 is retried as well.
+RETRY_STATUS = (400, *RETRY_STATUS_HTTP)
 
 EXCLUDED_TYPES = [
     "review",
@@ -86,6 +90,7 @@ def search_day(
         namespace="pubmed",
         min_interval=min_interval(),
         extra_params=auth_params(),
+        retry_status=RETRY_STATUS,
     )
     return json.loads(text)["esearchresult"]["idlist"]
 
@@ -101,6 +106,7 @@ def fetch_records(pmids: list[str]) -> list[dict]:
         namespace="pubmed",
         min_interval=min_interval(),
         extra_params=auth_params(),
+        retry_status=RETRY_STATUS,
     )
     return parse_efetch(text)
 
