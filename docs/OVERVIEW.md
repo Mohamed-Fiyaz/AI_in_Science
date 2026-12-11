@@ -1,6 +1,6 @@
 # Repository overview
 
-This guide covers what every part of the repository does, which data it produces, and how to read each figure. Metric definitions are in [`metrics.md`](metrics.md), the full pilot write-up is in [`PILOT.md`](PILOT.md), and the dated project log is in [`PROGRESS.md`](PROGRESS.md).
+This guide covers what every part of the repository does, which data it produces, and how to read each figure. Metric definitions are in [`metrics.md`](metrics.md), how the corpus is built is in [`CORPUS.md`](CORPUS.md), the full pilot write-up is in [`PILOT.md`](PILOT.md), and the dated project log is in [`PROGRESS.md`](PROGRESS.md).
 
 The project answers two questions:
 - **RQ1:** how have the statistical, linguistic and semantic characteristics of *scientific papers* changed from 2020 to 2026?
@@ -43,7 +43,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 
 | Module | Purpose | Key functions |
 |---|---|---|
-| `data/http.py` | Rate-limited GET with an on-disk cache keyed by URL + parameters. API keys are sent but never part of the cache key | `cached_get` |
+| `data/http.py` | Rate-limited GET with an on-disk cache keyed by URL + parameters. API keys are sent but never part of the cache key. Retries rate limits and server errors (NCBI also temporary 400s); errors are never cached | `cached_get` |
 | `data/schema.py` | Corpus columns, the ChatGPT cutoff date (30.11.2022), validation | `CHATGPT_RELEASE`, `to_corpus` |
 | `data/arxiv.py` | Samples CS papers per primary category and year from the arXiv API (random weekdays, one paper per day). Keeps the v1 and last-revision dates, and drops papers revised long after v1 or revised after ChatGPT if written before it | `sample`, `fetch_day`, `is_clean_version` |
 | `data/pubmed.py` | Samples biomedical research articles per MeSH term and year through NCBI E-utilities. Excludes reviews, editorials, case reports etc. With `require_fulltext`, only PMC open-access articles qualify | `sample`, `build_query`, `parse_efetch` |
@@ -75,7 +75,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `configs/benchmark.yaml` | Held-out pre-ChatGPT abstracts for the full AI benchmark (3 per subdomain and year, 2020–2022), excluding every main-corpus paper |
 | `configs/intervention.yaml` | Pilot benchmark: models (with free-tier throttles), system prompt and condition prompts |
 | `configs/intervention_main.yaml` | Full benchmark prompts: variants per condition, `rewrite_avoid` stress test. The model list is provisional (free-tier models); the full benchmark will use self-hosted LLMs |
-| `configs/manifests/` | Committed IDs that define the frozen corpora (`pilot_ids.csv`) and full-text status (`pilot_fulltext.csv`) |
+| `configs/manifests/` | Committed IDs that define the frozen corpora (`pilot_ids.csv`, `main_ids.csv` = 1,428 papers, `benchmark_ids.csv` = 108 held-out abstracts) and full-text status (`pilot_fulltext.csv`, `main_fulltext.csv`). How they were built: [`CORPUS.md`](CORPUS.md) |
 | `tests/` | Offline unit tests (no network): data parsing, full-text cleaning, metrics on toy strings, intervention runner with fake providers |
 | `notebooks/` | Exploration only; reusable logic lives in `src/` |
 
@@ -84,8 +84,8 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | File | One row per | Main columns |
 |---|---|---|
 | `data/raw/<source>/*.txt` | API response | raw XML / JSON / HTML, named by request hash |
-| `data/processed/pilot_corpus.parquet` | paper | `id, source, domain, category, year, v1_date, last_date, title, abstract` (+ `pmcid`, `mesh`, `journal` for PubMed) |
-| `data/processed/pilot_fulltext.parquet` | paper section | `id, section_idx, section_title, section_type, n_words, text` |
+| `data/processed/<corpus>_corpus.parquet` (`pilot`, `main`, `benchmark`) | paper | `id, source, domain, category, year, v1_date, last_date, title, abstract, abstract_raw, structured` (+ `pmcid`, `mesh`, `journal` for PubMed) |
+| `data/processed/<corpus>_fulltext.parquet` (`pilot`, `main`) | paper section | `id, section_idx, section_title, section_type, n_words, text` |
 | `data/interim/intervention/pilot.jsonl` | AI output | `orig_id, condition, provider, model, model_version, prompt_id, facts (generate), text, stop_reason, tokens, request_id, timestamp` (failed calls carry `error`) |
 | `data/processed/pilot_metrics.parquet` | text × level | `id, orig_id, domain, year, condition, model, post_chatgpt, level` + every metric column |
 

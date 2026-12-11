@@ -41,10 +41,10 @@ All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested und
 
 ## Status by research question
 
-| | Pilot (small sample, done) | Full study (not started) |
+| | Pilot (small sample, done) | Full study |
 |---|---|---|
-| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | ≈ 1,430 papers: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml)); yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
-| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (complete for all 3 models) | ≈ 100 pre-ChatGPT abstracts held out from the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)); 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
+| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | **Corpus collected:** 1,428 papers, all with full text: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml), [how it was built](docs/CORPUS.md)). Next: yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
+| **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (complete for all 3 models) | **Held-out set collected:** 108 pre-ChatGPT abstracts, no overlap with the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)). Next: 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
 | **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
 The pilot answers no research question yet: it tests the whole pipeline and shows which metrics are worth taking forward. The code is the same for the full study; only the config (sample size) changes.
@@ -140,6 +140,7 @@ data/           local data (git-ignored; rebuilt by the scripts)
 | Document | Contents |
 |---|---|
 | [`docs/OVERVIEW.md`](docs/OVERVIEW.md) | What every module, script and data file does; how to read each figure |
+| [`docs/CORPUS.md`](docs/CORPUS.md) | How the corpus is built: sources, sampling, filters, cleaning, full text, held-out set |
 | [`docs/metrics.md`](docs/metrics.md) | Metric definitions, expected direction under AI assistance, caveats |
 | [`docs/PROGRESS.md`](docs/PROGRESS.md) | Dated log of decisions and findings |
 | [`docs/PILOT.md`](docs/PILOT.md) | The pilot study in full: design, paper selection, results, limitations |

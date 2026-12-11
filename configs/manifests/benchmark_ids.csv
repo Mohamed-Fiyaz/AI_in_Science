@@ -1,0 +1,109 @@
+id,source,domain,category,year
+arxiv:2005.12398,arxiv,cs,cs.CL,2020
+arxiv:2001.10667,arxiv,cs,cs.CL,2020
+arxiv:2001.01557,arxiv,cs,cs.CL,2020
+arxiv:2008.00727,arxiv,cs,cs.LG,2020
+arxiv:2004.09665,arxiv,cs,cs.LG,2020
+arxiv:2006.02399,arxiv,cs,cs.LG,2020
+arxiv:2009.05041,arxiv,cs,cs.CV,2020
+arxiv:2004.04491,arxiv,cs,cs.CV,2020
+arxiv:2006.16670,arxiv,cs,cs.CV,2020
+arxiv:2002.10687,arxiv,cs,cs.CR,2020
+arxiv:2001.06203,arxiv,cs,cs.CR,2020
+arxiv:2006.04654,arxiv,cs,cs.CR,2020
+arxiv:2010.04258,arxiv,cs,cs.SE,2020
+arxiv:2010.03165,arxiv,cs,cs.SE,2020
+arxiv:2005.13374,arxiv,cs,cs.SE,2020
+arxiv:2005.14136,arxiv,cs,cs.HC,2020
+arxiv:2012.00927,arxiv,cs,cs.HC,2020
+arxiv:2004.10197,arxiv,cs,cs.HC,2020
+pubmed:32809060,pubmed,biomed,Neoplasms,2020
+pubmed:32361008,pubmed,biomed,Neoplasms,2020
+pubmed:33348383,pubmed,biomed,Neoplasms,2020
+pubmed:33451753,pubmed,biomed,Cardiovascular Diseases,2020
+pubmed:32475023,pubmed,biomed,Cardiovascular Diseases,2020
+pubmed:32100174,pubmed,biomed,Cardiovascular Diseases,2020
+pubmed:32885902,pubmed,biomed,Nervous System Diseases,2020
+pubmed:31941511,pubmed,biomed,Nervous System Diseases,2020
+pubmed:31910792,pubmed,biomed,Nervous System Diseases,2020
+pubmed:33132026,pubmed,biomed,Infections,2020
+pubmed:31911509,pubmed,biomed,Infections,2020
+pubmed:32207245,pubmed,biomed,Infections,2020
+pubmed:32259721,pubmed,biomed,Mental Disorders,2020
+pubmed:33280793,pubmed,biomed,Mental Disorders,2020
+pubmed:33293171,pubmed,biomed,Mental Disorders,2020
+pubmed:32853822,pubmed,biomed,Nutritional and Metabolic Diseases,2020
+pubmed:33239685,pubmed,biomed,Nutritional and Metabolic Diseases,2020
+pubmed:33589221,pubmed,biomed,Nutritional and Metabolic Diseases,2020
+arxiv:2101.03841,arxiv,cs,cs.CL,2021
+arxiv:2105.03505,arxiv,cs,cs.CL,2021
+arxiv:2111.14988,arxiv,cs,cs.CL,2021
+arxiv:2106.09992,arxiv,cs,cs.LG,2021
+arxiv:2102.05800,arxiv,cs,cs.LG,2021
+arxiv:2106.12931,arxiv,cs,cs.LG,2021
+arxiv:2101.05806,arxiv,cs,cs.CV,2021
+arxiv:2105.05639,arxiv,cs,cs.CV,2021
+arxiv:2112.13050,arxiv,cs,cs.CV,2021
+arxiv:2109.06634,arxiv,cs,cs.CR,2021
+arxiv:2103.11030,arxiv,cs,cs.CR,2021
+arxiv:2102.04796,arxiv,cs,cs.CR,2021
+arxiv:2112.15498,arxiv,cs,cs.SE,2021
+arxiv:2111.05713,arxiv,cs,cs.SE,2021
+arxiv:2101.01325,arxiv,cs,cs.SE,2021
+arxiv:2110.06794,arxiv,cs,cs.HC,2021
+arxiv:2109.11451,arxiv,cs,cs.HC,2021
+arxiv:2105.04904,arxiv,cs,cs.HC,2021
+pubmed:33871892,pubmed,biomed,Neoplasms,2021
+pubmed:33773138,pubmed,biomed,Neoplasms,2021
+pubmed:34233209,pubmed,biomed,Neoplasms,2021
+pubmed:33906374,pubmed,biomed,Cardiovascular Diseases,2021
+pubmed:33533540,pubmed,biomed,Cardiovascular Diseases,2021
+pubmed:34769622,pubmed,biomed,Cardiovascular Diseases,2021
+pubmed:34502484,pubmed,biomed,Nervous System Diseases,2021
+pubmed:34775209,pubmed,biomed,Nervous System Diseases,2021
+pubmed:33926043,pubmed,biomed,Nervous System Diseases,2021
+pubmed:34628963,pubmed,biomed,Infections,2021
+pubmed:33431726,pubmed,biomed,Infections,2021
+pubmed:34547457,pubmed,biomed,Infections,2021
+pubmed:34152095,pubmed,biomed,Mental Disorders,2021
+pubmed:34131850,pubmed,biomed,Mental Disorders,2021
+pubmed:34857548,pubmed,biomed,Mental Disorders,2021
+pubmed:33728933,pubmed,biomed,Nutritional and Metabolic Diseases,2021
+pubmed:33446837,pubmed,biomed,Nutritional and Metabolic Diseases,2021
+pubmed:33704025,pubmed,biomed,Nutritional and Metabolic Diseases,2021
+arxiv:2211.10460,arxiv,cs,cs.CL,2022
+arxiv:2202.13645,arxiv,cs,cs.CL,2022
+arxiv:2206.15066,arxiv,cs,cs.CL,2022
+arxiv:2204.04988,arxiv,cs,cs.LG,2022
+arxiv:2207.07690,arxiv,cs,cs.LG,2022
+arxiv:2208.01853,arxiv,cs,cs.LG,2022
+arxiv:2201.04771,arxiv,cs,cs.CV,2022
+arxiv:2210.14898,arxiv,cs,cs.CV,2022
+arxiv:2211.04177,arxiv,cs,cs.CV,2022
+arxiv:2301.00044,arxiv,cs,cs.CR,2022
+arxiv:2204.00292,arxiv,cs,cs.CR,2022
+arxiv:2201.03391,arxiv,cs,cs.CR,2022
+arxiv:2202.05218,arxiv,cs,cs.SE,2022
+arxiv:2206.08574,arxiv,cs,cs.SE,2022
+arxiv:2209.06598,arxiv,cs,cs.SE,2022
+arxiv:2204.01826,arxiv,cs,cs.HC,2022
+arxiv:2207.06692,arxiv,cs,cs.HC,2022
+arxiv:2212.06139,arxiv,cs,cs.HC,2022
+pubmed:36074390,pubmed,biomed,Neoplasms,2022
+pubmed:35568157,pubmed,biomed,Neoplasms,2022
+pubmed:36396821,pubmed,biomed,Neoplasms,2022
+pubmed:35764667,pubmed,biomed,Cardiovascular Diseases,2022
+pubmed:35352334,pubmed,biomed,Cardiovascular Diseases,2022
+pubmed:35563477,pubmed,biomed,Cardiovascular Diseases,2022
+pubmed:36566946,pubmed,biomed,Nervous System Diseases,2022
+pubmed:36598462,pubmed,biomed,Nervous System Diseases,2022
+pubmed:36179607,pubmed,biomed,Nervous System Diseases,2022
+pubmed:35263347,pubmed,biomed,Infections,2022
+pubmed:36075565,pubmed,biomed,Infections,2022
+pubmed:35757977,pubmed,biomed,Infections,2022
+pubmed:35187789,pubmed,biomed,Mental Disorders,2022
+pubmed:35129385,pubmed,biomed,Mental Disorders,2022
+pubmed:36098676,pubmed,biomed,Mental Disorders,2022
+pubmed:35751828,pubmed,biomed,Nutritional and Metabolic Diseases,2022
+pubmed:35674440,pubmed,biomed,Nutritional and Metabolic Diseases,2022
+pubmed:37090031,pubmed,biomed,Nutritional and Metabolic Diseases,2022
