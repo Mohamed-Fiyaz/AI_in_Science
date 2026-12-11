@@ -41,11 +41,15 @@ def tokenize(text: str) -> list[str]:
 
 
 def marker_rate(tokens: list[str], stems: Iterable[str] = MARKER_STEMS) -> float:
-    """Occurrences of marker-word stems per 1,000 tokens."""
+    """Occurrences of marker-word stems per 1,000 tokens.
+
+    Each part of a hyphenated compound is matched on its own, so that hyphenating
+    "data enhanced" to "data-enhanced" (a typical proofreading edit) keeps the hit.
+    """
     if not tokens:
         return float("nan")
     stems = tuple(stems)
-    hits = sum(1 for t in tokens if t.startswith(stems))
+    hits = sum(1 for t in tokens for part in t.split("-") if part.startswith(stems))
     return 1000.0 * hits / len(tokens)
 
 

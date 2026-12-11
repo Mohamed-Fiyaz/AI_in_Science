@@ -27,6 +27,12 @@ def test_marker_rate_counts_stem_matches_per_thousand():
     assert math.isnan(statistical.marker_rate([]))
 
 
+def test_marker_rate_ignores_hyphenation():
+    plain = statistical.marker_rate(tokenize("an unlabeled data enhanced learner"))
+    hyphen = statistical.marker_rate(tokenize("an unlabeled-data-enhanced learner"))
+    assert plain > 0 and hyphen > 0
+
+
 def test_mattr_bounds_and_short_text_fallback():
     assert statistical.mattr(["a", "b", "c", "d"]) == 1.0
     assert statistical.mattr(["a"] * 10) == pytest.approx(0.1)

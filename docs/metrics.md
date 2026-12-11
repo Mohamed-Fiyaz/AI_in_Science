@@ -20,7 +20,7 @@ Columns: what it measures · how it is computed · expected direction under AI a
 
 | Metric | Computation | Expected under AI | Caveats |
 |---|---|---|---|
-| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 36 stems, prefix-matched. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
+| **Marker-word rate** | Frequency per 1k tokens of LLM-associated words (e.g. *delve, intricate, pivotal, showcase, underscore, notably*), from the excess-vocabulary lists of Kobak et al. (2025) and Geng & Trotta (2025) | ↑ | Lists go stale as authors adapt (Geng & Trotta). The frozen list `MARKER_STEMS` (version `v0`) holds 36 stems, prefix-matched; each part of a hyphenated compound is matched separately, so hyphenation (*data enhanced* → *data-enhanced*) does not hide a hit. Topic words that are common anyway (*navigation*, *loss landscape*) are deliberately excluded. Also derive a data-driven list from the benchmark |
 | **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it on the full corpus, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
@@ -94,10 +94,10 @@ Embedding models: `sentence-transformers/all-MiniLM-L6-v2` (22M parameters, pilo
 
   | year | n | rate / 1k tokens [95% bootstrap CI] | share with ≥1 marker | top stems |
   |---|---|---|---|---|
-  | 2022 | 40 | 1.93 [0.91, 3.07] | 25% | leverag, enhanc, crucial |
-  | 2024 | 40 | 4.42 [2.56, 6.59] | 48% | enhanc, leverag, comprehensive |
-  | 2025 | 40 | 4.79 [2.83, 7.15] | 48% | leverag, enhanc, comprehensive |
-  | 2026 | 40 | 1.07 [0.31, 2.01] | 15% | leverag, showcas, comprehensive |
+  | 2022 | 40 | 2.08 [1.05, 3.24] | 28% | leverag, enhanc, crucial |
+  | 2024 | 40 | 4.51 [2.61, 6.68] | 48% | enhanc, leverag, comprehensive |
+  | 2025 | 40 | 4.83 [2.83, 7.19] | 48% | leverag, enhanc, comprehensive |
+  | 2026 | 40 | 0.86 [0.29, 1.58] | 15% | enhanc, leverag, multifaceted |
 
   This is consistent with human–LLM coevolution: authors avoid words once they are publicised, and newer models write differently (Geng & Trotta 2025). A frozen list can therefore show a false *decline* in AI use. Consequences: (1) the marker rate is never used alone; the linguistic and semantic metrics carry the 2026 estimate. (2) the full benchmark derives a data-driven marker list from the benchmark outputs of the *current* models. (3) The longitudinal analysis reports the v0 list and the data-driven list side by side.
 
