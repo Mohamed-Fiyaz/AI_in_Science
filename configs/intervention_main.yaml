@@ -5,8 +5,10 @@
 #       --config configs/intervention_main.yaml
 #
 # The MODEL LIST BELOW IS PROVISIONAL: the full benchmark will run on larger open-weight
-# LLMs self-hosted on GPUs (HPC), which needs a provider for the self-hosted server
-# (an OpenAI-compatible endpoint, e.g. vLLM). Prompts and conditions stay as they are.
+# LLMs self-hosted on GPUs (HPC). Prompts and conditions stay as they are. An entry for a
+# model started with `vllm serve <model>` (address in VLLM_BASE_URL):
+#   - provider: vllm
+#     model: <name the server was started with>
 #
 # Changes from the pilot prompts, and why:
 # - Each condition has several phrasings (variants). One fixed prompt can leave its own

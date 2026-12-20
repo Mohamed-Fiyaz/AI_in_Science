@@ -4,15 +4,18 @@ Each call returns a plain dict with the generated text plus provenance (the mode
 version that actually answered, stop reason, token usage), so the runner can
 store it without knowing which provider produced it.
 
-Both providers have free tiers (Groq for open-weight models, Google AI Studio for
-Gemini). Calls are never routed to a different model on failure: that would
-mislabel the benchmark data. Failures are recorded and retried on the next run.
+Groq (open-weight models) and Google AI Studio (Gemini) have free tiers; ``vllm`` talks
+to a model served on our own GPUs. Calls are never routed to a different model on
+failure: that would mislabel the benchmark data. Failures are recorded and retried on the next run.
 """
 
 from __future__ import annotations
 
+import os
 import re
 from functools import lru_cache
+
+import requests
 
 _THINK_RE = re.compile(r"<think>.*?</think>", re.DOTALL)
 
@@ -75,7 +78,52 @@ def call_google(model: str, system: str, prompt: str, effort: str | None = None)
     }
 
 
-PROVIDERS = {"groq": call_groq, "google": call_google}
+def _strip_reasoning(text: str) -> str:
+    """Answer without the model's reasoning; "" if it never got past the reasoning.
+
+    Some chat templates put the opening ``<think>`` in the prompt, so only the closing
+    tag shows up in the output.
+    """
+    answer = text.rsplit("</think>", 1)[-1]
+    return "" if "<think>" in answer else answer.strip()
+
+
+def call_vllm(model: str, system: str, prompt: str, effort: str | None = None) -> dict:
+    """A self-hosted model behind an OpenAI-compatible server (``vllm serve <model>``).
+
+    VLLM_BASE_URL is the server address including ``/v1`` (e.g. http://localhost:8000/v1
+    through an SSH tunnel); VLLM_API_KEY is needed only if the server was started with one.
+    Sampling parameters are not sent, so the model's own recommended defaults apply.
+    """
+    key = os.environ.get("VLLM_API_KEY")
+    resp = requests.post(
+        os.environ["VLLM_BASE_URL"].rstrip("/") + "/chat/completions",
+        json={
+            "model": model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": prompt},
+            ],
+            "max_tokens": 8000,
+            **({"reasoning_effort": effort} if effort else {}),
+        },
+        headers={"Authorization": f"Bearer {key}"} if key else {},
+        timeout=600,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+    choice, usage = data["choices"][0], data.get("usage") or {}
+    return {
+        "text": _strip_reasoning(choice["message"].get("content") or ""),
+        "model_version": data.get("model"),
+        "stop_reason": choice.get("finish_reason"),
+        "input_tokens": usage.get("prompt_tokens"),
+        "output_tokens": usage.get("completion_tokens"),
+        "request_id": data.get("id"),
+    }
+
+
+PROVIDERS = {"groq": call_groq, "google": call_google, "vllm": call_vllm}
 
 
 def list_groq_models() -> list[str]:

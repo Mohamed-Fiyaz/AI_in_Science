@@ -5,7 +5,8 @@
     .venv/bin/python scripts/run_intervention.py --list-gemini-models
     .venv/bin/python scripts/run_intervention.py --list-groq-models
 
-Needs GROQ_API_KEY and GEMINI_API_KEY (both free) in .env. Outputs are appended to
+Needs in .env, depending on the providers in the config: GROQ_API_KEY, GEMINI_API_KEY (both
+free), VLLM_BASE_URL (self-hosted server, e.g. http://localhost:8000/v1). Outputs are appended to
 data/interim/intervention/<corpus>.jsonl; re-running only fills in what is missing.
 """
 
@@ -21,7 +22,7 @@ from aiscience.data.schema import CHATGPT_RELEASE
 from aiscience.intervention import providers, runner
 
 ROOT = Path(__file__).resolve().parents[1]
-KEYS = {"groq": "GROQ_API_KEY", "google": "GEMINI_API_KEY"}
+KEYS = {"groq": "GROQ_API_KEY", "google": "GEMINI_API_KEY", "vllm": "VLLM_BASE_URL"}
 
 
 def select_base(corpus: pd.DataFrame, per_domain: int | None, seed: int) -> pd.DataFrame:

@@ -152,3 +152,42 @@ def test_model_subset_takes_a_fixed_number_per_domain():
 )
 def test_clean_output(raw, clean):
     assert runner.clean_output(raw) == clean
+
+
+def test_vllm_provider_parses_an_openai_style_answer(monkeypatch):
+    from aiscience.intervention import providers
+
+    sent = {}
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {
+                "id": "r1",
+                "model": "org/model",
+                "choices": [
+                    {"message": {"content": "plan</think>\nText."}, "finish_reason": "stop"}
+                ],
+                "usage": {"prompt_tokens": 3, "completion_tokens": 2},
+            }
+
+    def post(url, **kwargs):
+        sent.update(url=url, **kwargs)
+        return Response()
+
+    monkeypatch.setenv("VLLM_BASE_URL", "http://localhost:8000/v1/")
+    monkeypatch.delenv("VLLM_API_KEY", raising=False)
+    monkeypatch.setattr(providers.requests, "post", post)
+    out = providers.call_vllm("org/model", "sys", "hello")
+    assert sent["url"] == "http://localhost:8000/v1/chat/completions"
+    assert "temperature" not in sent["json"] and sent["headers"] == {}
+    assert (out["text"], out["model_version"], out["output_tokens"]) == ("Text.", "org/model", 2)
+
+
+def test_unfinished_reasoning_is_not_an_answer():
+    from aiscience.intervention.providers import _strip_reasoning
+
+    assert _strip_reasoning("<think>still thinking") == ""
+    assert _strip_reasoning("<think>a</think> Done.") == "Done."
