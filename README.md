@@ -43,7 +43,7 @@ All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested und
 
 | | Pilot (small sample, done) | Full study |
 |---|---|---|
-| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | **Corpus collected:** 1,428 papers, all with full text: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml), [how it was built](docs/CORPUS.md)). Next: yearly trajectories with confidence intervals, departure from the pre-ChatGPT trend, convergence within subdomains |
+| **RQ1 longitudinal** | 56 papers (4 per domain and year, 2020–2026), full text for all; pre/post-ChatGPT effect sizes at three text levels | **Corpus collected:** 1,428 papers, all with full text: 6 subdomains per domain × 17 papers × 7 years ([`configs/main.yaml`](configs/main.yaml), [how it was built](docs/CORPUS.md)). **First results:** yearly trajectories, before/after tests and convergence ([`reports/main_longitudinal.md`](reports/main_longitudinal.md)) |
 | **RQ2 AI benchmark** | 23 pre-ChatGPT abstracts × 3 conditions × 3 models (complete for all 3 models) | **Held-out set collected:** 108 pre-ChatGPT abstracts, no overlap with the longitudinal corpus ([`configs/benchmark.yaml`](configs/benchmark.yaml)). Next: 4 conditions (adds `rewrite_avoid`) with prompt variants ([`configs/intervention_main.yaml`](configs/intervention_main.yaml)); run on larger open-weight LLMs self-hosted on GPUs (HPC) instead of free API tiers |
 | **Linking RQ2 to RQ1** | not started (needs both full data sets) | combined AI-influence score, false-positive rate on held-out human papers, estimates per year and domain |
 
@@ -62,6 +62,23 @@ The pilot showed what to change before collecting the full corpus:
 | Larger models: Qwen3-Embedding-0.6B (embeddings), transformer parser as a check, and self-hosted large open-weight LLMs on GPUs for the benchmark | Results must not depend on a small model; on the pilot, the larger embedding model and parser confirm the small models' results. Self-hosting also removes the free-tier quotas that limited the pilot |
 | More semantic and grammatical metrics, a prevalence estimator | Marker words alone are unreliable; new metrics from the literature ([`docs/LITERATURE.md`](docs/LITERATURE.md)) |
 | A trend design instead of before/after only, main metrics named in advance, multiple-testing correction | Separates the ChatGPT effect from trends that started earlier, and keeps many metrics from producing chance findings |
+
+## First results on the main corpus (RQ1)
+
+1,428 papers; before vs. after the release of ChatGPT, full papers:
+
+| Average paper | CS | Biomedicine |
+|---|---|---|
+| LLM-associated marker words per 1,000 words | 0.92 → 2.51 | 0.76 → 1.70 |
+| Lexical diversity (MATTR, 0–1) | 0.780 → 0.805 | 0.780 → 0.791 |
+| Reading grade (Flesch–Kincaid) | 12.9 → 13.9 | 13.6 → 14.0 |
+| Share of passive sentences | 28.7% → 23.1% | 47.0% → 44.5% |
+
+All eight changes are significant after Holm correction; effects are medium in CS, mostly small in biomedicine, where the shift also starts later. Sentence length and the noun/verb ratio did not change significantly. No key metric moved significantly between 2020 and 2022, although passive voice was already drifting down. CS marker words fall back in 2026 while lexical diversity keeps rising, so vocabulary lists alone would suggest a decline. These are changes over time, not yet an estimate of AI use: that needs the full benchmark.
+
+![Yearly mean of six metrics in full papers, 2020–2026](reports/figures/main_yearly_fulltext.png)
+
+All values, tests and checks: [`reports/main_longitudinal.md`](reports/main_longitudinal.md).
 
 ## Pilot results
 
@@ -98,6 +115,7 @@ Put your credentials in a `.env` file in the project root. It is git-ignored, so
 ```bash
 GROQ_API_KEY=...      # console.groq.com: gpt-oss-120b, Qwen
 GEMINI_API_KEY=...    # aistudio.google.com: Gemini 3.6 Flash
+VLLM_BASE_URL=        # optional: self-hosted model server, e.g. http://localhost:8000/v1
 NCBI_API_KEY=         # optional: raises the PubMed rate limit from 3 to 10 requests/s
 NCBI_EMAIL=           # optional: contact address NCBI asks automated clients to send
 ```
@@ -114,15 +132,24 @@ python scripts/pilot_report.py --corpus pilot            # metrics, figures, sum
 python scripts/view_interventions.py --corpus pilot      # export AI versions, then open reports/interventions.html
 ```
 
-Every API response is cached under `data/raw/`, so a second run makes no requests. The scripts respect the providers' rate limits: 3 s between arXiv requests, NCBI's 3 or 10 requests per second, and throttling for the free LLM tiers.
+### Reproduce the main-corpus analysis (RQ1)
+
+```bash
+python scripts/build_corpus.py configs/main.yaml         # sample 1,428 papers
+python scripts/fetch_fulltext.py --corpus main           # store their full texts
+python scripts/compute_metrics.py --corpus main          # all metrics (about 7 min)
+python scripts/longitudinal_report.py --corpus main      # figures, effect sizes, tests
+```
+
+Every API response is cached under `data/raw/`, so a second run downloads nothing again (it only re-checks papers without an HTML version). The scripts respect the providers' rate limits: 3 s between arXiv requests, NCBI's 3 or 10 requests per second, and throttling for the free LLM tiers.
 
 ## Reproducibility
 
 - **Frozen corpora:** a corpus is defined by the committed ID list in [`configs/manifests/`](configs/manifests), not by re-querying the APIs. Sampling uses fixed seeds.
-- **arXiv versions:** arXiv serves the latest version of a paper. The code records the v1 date, uses the v1 full text, and drops papers revised long after v1 (or revised after ChatGPT although written before it).
+- **arXiv versions:** arXiv serves the latest version of a paper. The code records the v1 date, uses the v1 full text and (main corpus) the v1 abstract, and drops papers revised long after v1 (or revised after ChatGPT although written before it).
 - **AI-output provenance:** every AI output records the source ID, condition, requested *and* served model version, prompt hash and timestamp. Prompts live in [`configs/intervention.yaml`](configs/intervention.yaml).
 - **Separate data sets:** benchmark abstracts and longitudinal papers are kept apart; nothing is calibrated on data it is then evaluated on.
-- **Statistics:** results are reported with effect sizes (Cliff's δ), bootstrap confidence intervals and *n* per group.
+- **Statistics:** results are reported with effect sizes (Cliff's δ), bootstrap confidence intervals, Holm-corrected Mann–Whitney tests and *n* per group.
 
 ## Repository layout
 

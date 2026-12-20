@@ -68,6 +68,8 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/run_intervention.py` | Runs the AI conditions on balanced pre-ChatGPT abstracts. `--only groq`, `--list-groq-models`, `--list-gemini-models` |
 | `scripts/view_interventions.py` | Exports the AI outputs (with each version's metric changes) to `data/processed/<corpus>_interventions.js` for the viewer `reports/interventions.html`. The data file stays local (it contains paper abstracts). |
 | `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
+| `scripts/compute_metrics.py` | Main corpus: every metric at three text levels (about 7 min) → `data/processed/main_metrics.parquet`, `main_embeddings.npz` |
+| `scripts/longitudinal_report.py` | RQ1 report from those metrics: yearly values in real units, effect sizes, significance tests → `reports/main_longitudinal.md`, `reports/figures/main_*.png` |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
@@ -88,12 +90,15 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `data/processed/<corpus>_fulltext.parquet` (`pilot`, `main`) | paper section | `id, section_idx, section_title, section_type, n_words, text` |
 | `data/interim/intervention/pilot.jsonl` | AI output | `orig_id, condition, provider, model, model_version, prompt_id, facts (generate), text, stop_reason, tokens, request_id, timestamp` (failed calls carry `error`) |
 | `data/processed/pilot_metrics.parquet` | text × level | `id, orig_id, domain, year, condition, model, post_chatgpt, level` + every metric column |
+| `data/processed/main_metrics.parquet`, `main_embeddings.npz` | text × level | `id, domain, category, year, v1_date, post_chatgpt, level` + every metric column; unit embeddings per level |
 
 `level` is `abstract`, `fulltext` (all prose sections) or `intro` (introduction-type sections). `condition` is `original` for human texts, or one of `proofread / rewrite / generate`.
 
 ## 5. Figures (`reports/figures/`)
 
-All figures show individual papers as faint dots and group means as solid markers, with *n* in the title. With 4 papers per domain and year, the pilot validates the pipeline; it does not support statistical claims.
+Main-corpus figures (`main_yearly_abstract.png`, `main_yearly_fulltext.png`, `main_convergence.png`) are explained in [`reports/main_longitudinal.md`](../reports/main_longitudinal.md): yearly means in real units with a 95% CI band (102 papers per domain and year), and semantic dispersion within subdomains. The rest of this section covers the pilot.
+
+The pilot figures show individual papers as faint dots and group means as solid markers, with *n* in the title. With 4 papers per domain and year, the pilot validates the pipeline; it does not support statistical claims.
 
 ### `pilot_longitudinal_abstract.png` and `pilot_longitudinal_fulltext.png`
 Yearly mean of six key metrics per domain, 2020–2026. The dashed line marks ChatGPT's release.
