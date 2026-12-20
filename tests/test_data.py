@@ -89,3 +89,21 @@ def test_to_corpus_validates():
     assert list(df.columns[: len(COLUMNS)]) == COLUMNS
     with pytest.raises(ValueError, match="duplicate"):
         to_corpus(pd.DataFrame([row, row]))
+
+
+def test_use_v1_abstracts_only_touches_revised_papers(monkeypatch):
+    v1 = {"arxiv:2": "old wording " * 30, "arxiv:3": ""}
+    monkeypatch.setattr("aiscience.data.fulltext.fetch_arxiv_abstract", v1.__getitem__)
+    df = pd.DataFrame(
+        {
+            "id": ["arxiv:1", "arxiv:2", "arxiv:3", "pubmed:4"],
+            "source": ["arxiv", "arxiv", "arxiv", "pubmed"],
+            "version": [1, 2, 3, None],
+            "abstract_raw": ["api"] * 4,
+            "abstract": ["api"] * 4,
+        }
+    )
+    out = arxiv.use_v1_abstracts(df)
+    assert out["abstract_version"].tolist() == ["v1", "v1", "latest", "v1"]
+    assert out["abstract"].tolist()[0] == "api" and out["abstract"].tolist()[2:] == ["api", "api"]
+    assert out["abstract"][1].startswith("old wording")

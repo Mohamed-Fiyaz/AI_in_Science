@@ -25,7 +25,7 @@ import xml.etree.ElementTree as ET
 import requests
 
 from . import pubmed
-from .clean import URL_PATTERN
+from .clean import URL_PATTERN, is_english
 from .http import cached_get
 from .schema import normalise_whitespace
 
@@ -73,6 +73,14 @@ _EMPTY_XREF = re.compile(
 _EMPTY_CITATION = re.compile(r"\s*\((?=[^()]*(?:et al\.?|,)\s*\))[^()\d]{1,150}\)")
 #: LaTeX that arXiv failed to convert ("\\autoreffig:teaser", "\\State").
 _LATEX_RESIDUE = re.compile(r"\\[A-Za-z@]+[^\s()]*")
+#: LaTeXML wraps an unknown command in an ``ltx_ERROR`` span, so there the command can be
+#: told apart from the text glued to it. The span is replaced by this marker character.
+#: A plain word after it is prose (``\\pex`` + ``Noun``) and stays; anything else is an
+#: argument of the command (``\\autoref`` + ``fig:teaser``) and is removed.
+_ERROR_MARK = "\ue000"
+_ERROR_ARGUMENT = re.compile(
+    r"\s?" + _ERROR_MARK + r"(?![A-Za-z][a-z'’-]+[.,;:!?]*(?:[\s()]|$))[^\s()]*"
+)
 #: Publisher notices printed in the paper body (arXiv versions of ACM/IEEE papers).
 _NOTICE = re.compile(
     r"©\s*(?:\d{4}|IEEE|ACM|IFIP|the authors)|personal use of this material"
@@ -99,6 +107,7 @@ def _clean(paragraph: str) -> str:
     text = normalise_whitespace(paragraph)
     if _NOTICE.search(text) and len(text.split()) <= _MAX_NOTICE_WORDS:
         return ""
+    text = _ERROR_ARGUMENT.sub("", text).replace(_ERROR_MARK, "")
     text = URL_PATTERN.sub("", _LATEX_RESIDUE.sub("", text))
     text = _EMPTY_CITATION.sub("", _EMPTY_XREF.sub("", text))
     text = _EMPTY_BRACKETS.sub("", text)
@@ -142,6 +151,8 @@ def parse_arxiv_html(html: str) -> list[dict]:
     )
     for el in article.xpath(junk):
         _drop_keep_tail(el)
+    for el in article.xpath('.//*[contains(@class,"ltx_ERROR")]'):
+        _replace_with_text(el, _ERROR_MARK, pad="")
     for el in article.xpath(".//math"):  # inline math (display equations are gone)
         _replace_with_text(el, MATH_PLACEHOLDER)
 
@@ -165,10 +176,32 @@ def parse_arxiv_html(html: str) -> list[dict]:
     return sections
 
 
-def _replace_with_text(el, text: str) -> None:
+def parse_arxiv_abstract(html: str) -> str:
+    """Raw abstract of a LaTeXML page, with math as ``$TeX$`` like the arXiv API; "" if none.
+
+    Returned uncleaned, so that it goes through ``clean.clean_abstract`` exactly like
+    an abstract from the API.
+    """
+    import lxml.html
+
+    nodes = lxml.html.fromstring(html).xpath(
+        './/*[contains(concat(" ", @class, " "), " ltx_abstract ")]'
+    )
+    if not nodes:
+        return ""
+    node = nodes[0]
+    junk = " or ".join(f'contains(@class,"ltx_{c}")' for c in ("title", "note", "cite", "ERROR"))
+    for el in node.xpath(f".//*[{junk}]"):
+        _drop_keep_tail(el)
+    for el in node.xpath(".//math"):
+        _replace_with_text(el, f"${(el.get('alttext') or 'x')[:200]}$", pad="")
+    return normalise_whitespace(node.text_content())
+
+
+def _replace_with_text(el, text: str, pad: str = " ") -> None:
     tail = el.tail or ""
     el.tail = None
-    _attach_tail(el, f" {text} {tail}")
+    _attach_tail(el, f"{pad}{text}{pad}{tail}")
     el.getparent().remove(el)
 
 
@@ -195,17 +228,28 @@ def _drop_keep_tail(el) -> None:
     parent.remove(el)
 
 
-def fetch_arxiv(arxiv_id: str) -> list[dict]:
-    """Cleaned sections of the v1 HTML of ``arxiv_id`` (``arxiv:2012.14043`` or bare)."""
+def _arxiv_v1_html(arxiv_id: str) -> str | None:
+    """v1 HTML page of ``arxiv_id`` (``arxiv:2012.14043`` or bare); None if arXiv has none."""
     bare = arxiv_id.removeprefix("arxiv:")
     try:
-        html = cached_get(
+        return cached_get(
             ARXIV_HTML.format(id=bare), {}, namespace="fulltext_arxiv",
             min_interval=ARXIV_MIN_INTERVAL,
         )  # fmt: skip
-    except requests.HTTPError:  # no HTML rendering for this paper
-        return []
-    return parse_arxiv_html(html)
+    except requests.HTTPError:
+        return None
+
+
+def fetch_arxiv(arxiv_id: str) -> list[dict]:
+    """Cleaned sections of the v1 HTML of ``arxiv_id``; [] if there is no HTML."""
+    html = _arxiv_v1_html(arxiv_id)
+    return parse_arxiv_html(html) if html else []
+
+
+def fetch_arxiv_abstract(arxiv_id: str) -> str:
+    """Raw v1 abstract of ``arxiv_id``; "" if the HTML or its abstract is missing."""
+    html = _arxiv_v1_html(arxiv_id)
+    return parse_arxiv_abstract(html) if html else ""
 
 
 # ----------------------------------------------------------------------------- PMC
@@ -295,5 +339,6 @@ def body_text(sections: list[dict]) -> str:
 
 
 def has_fulltext(record: dict, min_words: int = MIN_FULLTEXT_WORDS) -> bool:
-    """True if the paper has at least ``min_words`` words of cleaned prose."""
-    return sum(s["n_words"] for s in fetch(record)) >= min_words
+    """True if the paper has at least ``min_words`` words of cleaned English prose."""
+    sections = fetch(record)
+    return sum(s["n_words"] for s in sections) >= min_words and is_english(body_text(sections))

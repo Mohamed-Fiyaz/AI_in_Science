@@ -6,6 +6,7 @@
 #   .venv/bin/python scripts/fetch_fulltext.py --corpus main
 seed: 2027
 years: [2020, 2021, 2022, 2023, 2024, 2025, 2026]
+until: 2026-12-11   # last day sampled; fixed so that a rebuild picks the same 2026 papers
 arxiv:          # primary category -> papers per year
   cs.CL: 17     # computation and language (NLP): closest to LLMs as a research topic
   cs.LG: 17     # machine learning
@@ -25,6 +26,7 @@ filters:
   min_words: 100
   max_words: 400
   max_revision_days: 180   # arXiv only: drop papers revised long after v1
+  v1_abstracts: true       # arXiv only: use the abstract printed in v1, not the latest one
   require_fulltext: true   # arXiv v1 HTML / PubMed Central open access
   exclude_reviews: true    # arXiv only (PubMed excludes reviews by publication type):
                            # surveys and position papers, see data/clean.py

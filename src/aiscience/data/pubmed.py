@@ -164,6 +164,7 @@ def sample(
     max_days_tried: int = 60,
     require_fulltext: bool = False,
     exclude: set[str] | frozenset[str] = frozenset(),
+    until: date | None = None,
 ) -> pd.DataFrame:
     """Sample ``n`` English research articles indexed with ``mesh_term`` published in ``year``.
 
@@ -171,14 +172,15 @@ def sample(
     ``require_fulltext`` only PMC open-access articles with a usable body qualify.
     IDs in ``exclude`` are never picked: an article indexed under two sampled MeSH
     terms (e.g. a brain tumour: Neoplasms and Nervous System Diseases) enters the
-    corpus once, and a held-out set can exclude the main corpus.
+    corpus once, and a held-out set can exclude the main corpus. ``until`` is the last
+    day sampled (default: today); see ``arxiv.sample``.
     """
     from . import fulltext  # local import: fulltext imports this module
 
     rng = random.Random(f"{seed}-{mesh_term}-{year}")
     start = date(year, 1, 1)
     days = [start + timedelta(d) for d in range((date(year, 12, 31) - start).days + 1)]
-    days = [d for d in days if d <= date.today()]
+    days = [d for d in days if d <= (until or date.today())]
     rng.shuffle(days)
 
     chosen: list[dict] = []

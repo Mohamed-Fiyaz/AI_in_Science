@@ -125,3 +125,33 @@ def test_drop_sections_matches_boilerplate(title):
 )  # fmt: skip
 def test_drop_sections_keeps_topical_headings(title):
     assert not fulltext.DROP_SECTIONS.search(title)
+
+
+def test_unknown_latex_command_keeps_the_word_glued_to_it():
+    html = """<html><body><article><section class="ltx_section"><h2>Introduction</h2>
+    <div class="ltx_para"><p class="ltx_p"><span class="ltx_ERROR undefined">\\pex</span>Noun
+    phrases, see <span class="ltx_ERROR undefined">\\autoref</span>fig:teaser here.</p></div>
+    </section></article></body></html>"""
+    assert fulltext.parse_arxiv_html(html)[0]["text"] == "Noun phrases, see here."
+
+
+def test_parse_arxiv_abstract_matches_api_format():
+    html = """<article><div class="ltx_abstract"><h6 class="ltx_title">Abstract</h6>
+    <p class="ltx_p">A gain of <math alttext="\\sim"><mi>x</mi></math>30
+    <span class="ltx_note">1 footnote</span>points.</p></div></article>"""
+    assert fulltext.parse_arxiv_abstract(html) == r"A gain of $\sim$30 points."
+    assert fulltext.parse_arxiv_abstract("<article><p>none</p></article>") == ""
+
+
+def test_has_fulltext_rejects_other_languages(monkeypatch):
+    def body(text):
+        return lambda record: [{"n_words": len(text.split()), "text": text}]
+
+    monkeypatch.setattr(
+        fulltext, "fetch", body("the results of the study are in this table " * 200)
+    )
+    assert fulltext.has_fulltext({"id": "x"})
+    monkeypatch.setattr(
+        fulltext, "fetch", body("los resultados del estudio se muestran en la " * 200)
+    )
+    assert not fulltext.has_fulltext({"id": "x"})

@@ -51,6 +51,7 @@ def main() -> None:
                     min_words=f["min_words"], max_words=f["max_words"],
                     require_fulltext=full,
                     exclude_reviews=bool(f.get("exclude_reviews", False)), exclude=taken,
+                    until=cfg.get("until"),
                 )
             )  # fmt: skip
             taken |= set(parts[-1]["id"])
@@ -60,12 +61,19 @@ def main() -> None:
                 pubmed.sample(
                     mesh, year, n, cfg["seed"],
                     min_words=f["min_words"], max_words=f["max_words"],
-                    require_fulltext=full, exclude=taken,
+                    require_fulltext=full, exclude=taken, until=cfg.get("until"),
                 )
             )  # fmt: skip
             taken |= set(parts[-1]["id"])
 
     corpus = to_corpus(pd.concat(parts, ignore_index=True))
+    if f.get("v1_abstracts", False):
+        corpus = arxiv.use_v1_abstracts(corpus)
+        revised = corpus[corpus["version"] > 1]
+        print(
+            "abstracts of revised arXiv papers:",
+            revised["abstract_version"].value_counts().to_dict(),
+        )
     out = ROOT / "data" / "processed" / f"{name}_corpus.parquet"
     out.parent.mkdir(parents=True, exist_ok=True)
     corpus.to_parquet(out, index=False)

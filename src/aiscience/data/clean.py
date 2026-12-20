@@ -91,6 +91,25 @@ def clean_abstract(text: str) -> str:
     return normalise_whitespace(text)
 
 
+_FUNCTION_WORDS = frozenset(
+    "the of and to in is that for with as are was were this by on be we from it an which".split()
+)
+#: English papers have 17-35 % of these words, a Spanish one 0.1 % (docs/CORPUS.md §4).
+_MIN_FUNCTION_WORD_SHARE = 0.10
+
+
+def is_english(text: str) -> bool:
+    """True if enough of the words are common English function words.
+
+    arXiv has no language field: some papers have an English abstract on the website
+    but a body in another language.
+    """
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    if not words:
+        return False
+    return sum(w in _FUNCTION_WORDS for w in words) / len(words) >= _MIN_FUNCTION_WORD_SHARE
+
+
 #: arXiv has no publication-type field, so surveys are recognised from the title.
 #: PubMed excludes reviews through its publication type instead (pubmed.EXCLUDED_TYPES).
 _REVIEW_TITLE = re.compile(

@@ -28,5 +28,6 @@ filters:
   min_words: 100
   max_words: 400
   max_revision_days: 180
+  v1_abstracts: true       # arXiv only: use the abstract printed in v1, not the latest one
   require_fulltext: false  # the benchmark uses abstracts only
   exclude_reviews: true
