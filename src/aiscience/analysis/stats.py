@@ -1,8 +1,9 @@
-"""Small statistics helpers: bootstrap CIs and effect sizes (docs/metrics.md §5)."""
+"""Small statistics helpers: bootstrap CIs, effect sizes, significance (docs/metrics.md §5)."""
 
 from __future__ import annotations
 
 import numpy as np
+from scipy.stats import mannwhitneyu
 
 
 def bootstrap_ci(
@@ -46,3 +47,33 @@ def cliffs_delta_ci(
     ]
     alpha = (1 - level) / 2
     return float(np.quantile(boots, alpha)), float(np.quantile(boots, 1 - alpha))
+
+
+def mann_whitney_p(a, b) -> float:
+    """Two-sided p-value of the Mann-Whitney U test (H0: neither group tends to be higher).
+
+    The test that belongs to Cliff's delta: both depend only on how often a value of
+    ``a`` exceeds one of ``b`` (delta = 2U / (n_a * n_b) - 1), so no normality is assumed.
+    """
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    a, b = a[~np.isnan(a)], b[~np.isnan(b)]
+    if len(a) == 0 or len(b) == 0:
+        return float("nan")
+    return float(mannwhitneyu(a, b, alternative="two-sided").pvalue)
+
+
+def holm(p_values) -> np.ndarray:
+    """Holm-Bonferroni adjusted p-values, in input order.
+
+    With m tests the smallest p is multiplied by m, the next by m - 1, and so on (never
+    decreasing, capped at 1). Adjusted p < 0.05 keeps the chance of *any* false positive
+    in the whole family below 5 %. NaN entries stay NaN and do not count as tests.
+    """
+    p = np.asarray(p_values, dtype=float)
+    adjusted = np.full(len(p), np.nan)
+    valid = np.flatnonzero(~np.isnan(p))
+    order = valid[np.argsort(p[valid], kind="stable")]
+    factors = np.arange(len(order), 0, -1)
+    adjusted[order] = np.minimum(np.maximum.accumulate(p[order] * factors), 1.0)
+    return adjusted
