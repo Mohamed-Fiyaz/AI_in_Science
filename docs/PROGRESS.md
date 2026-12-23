@@ -27,6 +27,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 20.12.2026 | **Corpus corrected before analysis.** Revised arXiv papers now use their v1 abstract (184 papers); one paper with a Spanish body was replaced and a language check added; words glued to unconverted LaTeX commands are kept; the sampling end date is fixed, because a rebuild on a later day would have picked other 2026 papers. Only one cell (cs.CV 2022) changed; the benchmark set has the same 108 papers. |
 | 20.12.2026 | **First RQ1 results on the main corpus** (`reports/main_longitudinal.md`, 1,428 papers). Full papers, before → after ChatGPT: marker words per 1,000 words 0.92 → 2.51 (CS) and 0.76 → 1.70 (biomed); lexical diversity and reading grade up, passive voice down, all significant after Holm correction in both domains. Sentence length and noun/verb ratio: no significant change. None of the key metrics moved significantly from 2020 to 2022. CS marker words fall back in 2026 while lexical diversity keeps rising. Mann–Whitney tests and Holm correction added. |
 | 20.12.2026 | **Provider for self-hosted models** (`vllm`, OpenAI-compatible server), ready for the full benchmark. |
+| 23.12.2026 | **GPU cluster set up.** Access to the GWDG SCC; the group's models are pre-downloaded. Job scripts to build and test a pinned vLLM Apptainer image (v0.35.0) in `hpc/`. |
 
 ## Next
 - Full benchmark on self-hosted LLMs, then calibration (AI share per year).
