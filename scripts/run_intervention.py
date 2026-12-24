@@ -2,6 +2,8 @@
 
     .venv/bin/python scripts/run_intervention.py --corpus pilot   # all pre-ChatGPT abstracts
     .venv/bin/python scripts/run_intervention.py --corpus pilot --per-domain 2
+    .venv/bin/python scripts/run_intervention.py --corpus benchmark \
+        --config configs/intervention_main.yaml --only vllm --model Qwen/Qwen3.8-27B
     .venv/bin/python scripts/run_intervention.py --list-gemini-models
     .venv/bin/python scripts/run_intervention.py --list-groq-models
 
@@ -50,6 +52,10 @@ def main() -> None:
     )
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--only", choices=sorted(KEYS), help="run a single provider")
+    parser.add_argument("--model", help="run a single model (its name in the config)")
+    parser.add_argument(
+        "--out", type=Path, help="output file (default: data/interim/intervention/<corpus>.jsonl)"
+    )
     parser.add_argument("--list-gemini-models", action="store_true")
     parser.add_argument("--list-groq-models", action="store_true")
     args = parser.parse_args()
@@ -65,6 +71,10 @@ def main() -> None:
     cfg = runner.load_config(args.config)
     if args.only:
         cfg["models"] = [m for m in cfg["models"] if m["provider"] == args.only]
+    if args.model:
+        cfg["models"] = [m for m in cfg["models"] if m["model"] == args.model]
+    if not cfg["models"]:
+        sys.exit("No model in the config matches --only/--model")
     missing = {KEYS[m["provider"]] for m in cfg["models"]} - set(os.environ)
     if missing:
         sys.exit(f"Missing in .env: {', '.join(sorted(missing))} (or use --only)")
@@ -73,12 +83,12 @@ def main() -> None:
     base = select_base(corpus, args.per_domain, args.seed)
     print(f"{len(base)} base abstracts: {', '.join(base['id'])}")
 
-    out = ROOT / "data" / "interim" / "intervention" / f"{args.corpus}.jsonl"
+    out = args.out or ROOT / "data" / "interim" / "intervention" / f"{args.corpus}.jsonl"
     df = runner.run(base, cfg, out)
     # The output file may also hold outputs for abstracts no longer in the corpus
     # (e.g. after a re-sample); progress counts only the current base abstracts.
     df = df[df["orig_id"].isin(base["id"])]
-    print(f"\nOutputs for the {len(base)} base abstracts -> {out.relative_to(ROOT)}")
+    print(f"\nOutputs for the {len(base)} base abstracts -> {out}")
     table = df.groupby(["model", "condition"]).size().unstack(fill_value=0)
     n_cond = df.groupby(["model", "orig_id"])["condition"].nunique()
     done = (n_cond == df["condition"].nunique()).groupby("model").sum()

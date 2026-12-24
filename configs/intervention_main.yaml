@@ -27,6 +27,12 @@
 # Changing a prompt changes its prompt_id (content hash), which is stored with every output.
 
 models:
+  # Self-hosted on the GPU cluster (hpc/run_benchmark.sbatch starts the server). The name
+  # is the Hugging Face ID the server was started with. effort: none switches thinking off,
+  # as for Qwen on Groq in the pilot.
+  - provider: vllm
+    model: Qwen/Qwen3.8-27B
+    effort: none
   # Free tiers only; sampling parameters stay at provider defaults.
   - provider: groq
     model: openai/gpt-oss-120b     # largest text model on the Groq free tier (120B MoE)

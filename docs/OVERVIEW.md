@@ -78,7 +78,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `configs/intervention.yaml` | Pilot benchmark: models (with free-tier throttles), system prompt and condition prompts |
 | `configs/intervention_main.yaml` | Full benchmark prompts: variants per condition, `rewrite_avoid` stress test. The model list is provisional (free-tier models); the full benchmark will use self-hosted LLMs |
 | `configs/manifests/` | Committed IDs that define the frozen corpora (`pilot_ids.csv`, `main_ids.csv` = 1,428 papers, `benchmark_ids.csv` = 108 held-out abstracts) and full-text status (`pilot_fulltext.csv`, `main_fulltext.csv`). How they were built: [`CORPUS.md`](CORPUS.md) |
-| `hpc/` | Slurm job scripts for the GPU cluster: `build_vllm.sbatch` builds the pinned vLLM Apptainer image, `check_vllm.sbatch` tests it on one GPU. Steps: [`hpc/README.md`](../hpc/README.md) |
+| `hpc/` | Slurm job scripts for the GPU cluster: `build_vllm.sbatch` builds the pinned vLLM Apptainer image, `check_vllm.sbatch` tests it on one GPU, `setup_env.sh` adds the runner's packages, `run_benchmark.sbatch` serves one model and runs the benchmark against it. Steps: [`hpc/README.md`](../hpc/README.md) |
 | `tests/` | Offline unit tests (no network): data parsing, full-text cleaning, metrics on toy strings, intervention runner with fake providers |
 | `notebooks/` | Exploration only; reusable logic lives in `src/` |
 

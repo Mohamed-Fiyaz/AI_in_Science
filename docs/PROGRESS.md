@@ -28,6 +28,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 20.12.2026 | **First RQ1 results on the main corpus** (`reports/main_longitudinal.md`, 1,428 papers). Full papers, before → after ChatGPT: marker words per 1,000 words 0.92 → 2.51 (CS) and 0.76 → 1.70 (biomed); lexical diversity and reading grade up, passive voice down, all significant after Holm correction in both domains. Sentence length and noun/verb ratio: no significant change. None of the key metrics moved significantly from 2020 to 2022. CS marker words fall back in 2026 while lexical diversity keeps rising. Mann–Whitney tests and Holm correction added. |
 | 20.12.2026 | **Provider for self-hosted models** (`vllm`, OpenAI-compatible server), ready for the full benchmark. |
 | 23.12.2026 | **GPU cluster set up.** Access to the GWDG SCC; the group's models are pre-downloaded. Job scripts to build and test a pinned vLLM Apptainer image (v0.35.0) in `hpc/`. |
+| 24.12.2026 | **vLLM image works on the cluster** (A100 80 GB, driver 580, CUDA 13.2). Job script that serves one model and runs the benchmark against it; outputs record the exact weights snapshot and vLLM version. First self-hosted model: Qwen3.8-27B (thinking off, as in the pilot). |
 
 ## Next
 - Full benchmark on self-hosted LLMs, then calibration (AI share per year).

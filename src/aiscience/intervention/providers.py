@@ -91,9 +91,14 @@ def _strip_reasoning(text: str) -> str:
 def call_vllm(model: str, system: str, prompt: str, effort: str | None = None) -> dict:
     """A self-hosted model behind an OpenAI-compatible server (``vllm serve <model>``).
 
-    VLLM_BASE_URL is the server address including ``/v1`` (e.g. http://localhost:8000/v1
-    through an SSH tunnel); VLLM_API_KEY is needed only if the server was started with one.
-    Sampling parameters are not sent, so the model's own recommended defaults apply.
+    VLLM_BASE_URL is the server address including ``/v1`` (e.g. http://localhost:8000/v1);
+    VLLM_API_KEY is needed only if the server was started with one. VLLM_MODEL_VERSION, if
+    set, is stored as ``model_version`` instead of the served name (the job script sets it to
+    the exact weights snapshot and vLLM version). Sampling parameters are not sent, so the
+    model's own recommended defaults apply.
+
+    ``effort="none"`` switches thinking off through the chat template (Qwen-style
+    ``enable_thinking``); any other value is sent as ``reasoning_effort`` (gpt-oss style).
     """
     key = os.environ.get("VLLM_API_KEY")
     resp = requests.post(
@@ -105,7 +110,7 @@ def call_vllm(model: str, system: str, prompt: str, effort: str | None = None) -
                 {"role": "user", "content": prompt},
             ],
             "max_tokens": 8000,
-            **({"reasoning_effort": effort} if effort else {}),
+            **_vllm_effort(effort),
         },
         headers={"Authorization": f"Bearer {key}"} if key else {},
         timeout=600,
@@ -115,12 +120,21 @@ def call_vllm(model: str, system: str, prompt: str, effort: str | None = None) -
     choice, usage = data["choices"][0], data.get("usage") or {}
     return {
         "text": _strip_reasoning(choice["message"].get("content") or ""),
-        "model_version": data.get("model"),
+        "model_version": os.environ.get("VLLM_MODEL_VERSION") or data.get("model"),
         "stop_reason": choice.get("finish_reason"),
         "input_tokens": usage.get("prompt_tokens"),
         "output_tokens": usage.get("completion_tokens"),
         "request_id": data.get("id"),
     }
+
+
+def _vllm_effort(effort: str | None) -> dict:
+    """Request fields for a reasoning setting (see :func:`call_vllm`)."""
+    if not effort:
+        return {}
+    if effort == "none":
+        return {"chat_template_kwargs": {"enable_thinking": False}}
+    return {"reasoning_effort": effort}
 
 
 PROVIDERS = {"groq": call_groq, "google": call_google, "vllm": call_vllm}

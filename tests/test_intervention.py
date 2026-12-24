@@ -113,7 +113,8 @@ def test_main_config_runs_all_conditions_with_variants(tmp_path):
     abstracts = ABSTRACTS.assign(domain="cs")
     df = runner.run(
         abstracts, cfg, tmp_path / "o.jsonl",
-        providers={"groq": fake_call, "google": fake_call}, log=lambda _: None,
+        providers={"groq": fake_call, "google": fake_call, "vllm": fake_call},
+        log=lambda _: None,
     )  # fmt: skip
     assert len(df) == len(conditions) * len(cfg["models"])
     assert "prompt_variant" in df
@@ -191,3 +192,27 @@ def test_unfinished_reasoning_is_not_an_answer():
 
     assert _strip_reasoning("<think>still thinking") == ""
     assert _strip_reasoning("<think>a</think> Done.") == "Done."
+
+
+def test_vllm_effort_and_model_version(monkeypatch):
+    from aiscience.intervention import providers
+
+    sent = {}
+
+    class Response:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            msg = {"message": {"content": "Text."}, "finish_reason": "stop"}
+            return {"id": "r1", "model": "org/model", "choices": [msg]}
+
+    monkeypatch.setenv("VLLM_BASE_URL", "http://localhost:8000/v1")
+    monkeypatch.setenv("VLLM_MODEL_VERSION", "org/model@abc123 (vLLM v0.35.0)")
+    monkeypatch.setattr(providers.requests, "post", lambda url, **kw: sent.update(kw) or Response())
+    out = providers.call_vllm("org/model", "sys", "hi", effort="none")
+    assert sent["json"]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert "reasoning_effort" not in sent["json"]
+    assert out["model_version"] == "org/model@abc123 (vLLM v0.35.0)"
+    providers.call_vllm("org/model", "sys", "hi", effort="low")
+    assert sent["json"]["reasoning_effort"] == "low"

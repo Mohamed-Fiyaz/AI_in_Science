@@ -30,3 +30,7 @@ prereq/
 # Tooling caches
 .pytest_cache/
 .ruff_cache/
+
+# Slurm job and server logs (GPU cluster)
+*.log
+logs/
