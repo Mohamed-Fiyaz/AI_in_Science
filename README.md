@@ -141,6 +141,16 @@ python scripts/compute_metrics.py --corpus main          # all metrics (about 7 
 python scripts/longitudinal_report.py --corpus main      # figures, effect sizes, tests
 ```
 
+### Reproduce the benchmark and the calibration (RQ2, link to RQ1)
+
+```bash
+python scripts/build_corpus.py configs/benchmark.yaml    # 108 held-out pre-ChatGPT abstracts
+sbatch hpc/run_benchmark.sbatch <model>                  # one self-hosted model per job (hpc/README.md)
+python scripts/benchmark_report.py                       # RQ2 report + derived AI word list
+python scripts/compute_metrics.py --corpus main          # again, to add the derived word rate
+python scripts/calibrate.py                              # AI score, error rates, AI share per year
+```
+
 Every API response is cached under `data/raw/`, so a second run downloads nothing again (it only re-checks papers without an HTML version). The scripts respect the providers' rate limits: 3 s between arXiv requests, NCBI's 3 or 10 requests per second, and throttling for the free LLM tiers.
 
 ## Reproducibility

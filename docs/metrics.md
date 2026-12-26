@@ -71,16 +71,17 @@ Embedding models: `sentence-transformers/all-MiniLM-L6-v2` (22M parameters, pilo
 | **Abstract–body similarity** (per paper) | Cosine similarity between a paper's abstract and its full-text embedding | Open question: an abstract generated from the paper may sit closer to it | Uses `rowwise_similarity`; full-text level only |
 | **Projection on the AI direction** | Project the embedding onto (AI-condition centroid − human centroid), learned on the benchmark | ↑ after 2023 | Learn on the benchmark, apply to the longitudinal corpus, and never mix the two sets |
 
-## 4. Composite AI-presence score and calibration (full study)
+## 4. Composite AI-presence score and calibration
 
-1. **Select** the metrics that respond monotonically to intervention strength and are stable across model families (full-benchmark results).
-2. **Standardise** each metric against the pre-2022 human distribution (z-scores).
-3. **Combine** with a simple, interpretable model: a logistic regression or linear discriminant between `original` and AI conditions on the benchmark. Report the coefficients: the score must stay interpretable, not a black-box detector.
-4. **Calibrate:**
-   - *False-positive rate:* the share of held-out pre-2022 human abstracts that score above the threshold.
-   - *Synthetic bounds:* the score distribution under `proofread` (lower bound of detectable AI presence) and under `generate` (upper bound).
-5. **Estimate prevalence** per year and domain (`analysis/prevalence.py`). Either (a) take the mean score's position between the human and AI bounds, or (b) use a distributional mixture estimate in the style of Liang et al. (2024): fit α in `P_year = (1−α)·P_human + α·P_AI` by maximum likelihood. Option (b) is more principled; `estimate_alpha` / `fit_alpha` implement it on binary word occurrence (tested: recovers a known 30 % mixture within ±3 points). Liang et al. use adjectives only, without technical terms; the vocabulary is a parameter.
-6. **Correct for false positives** with the Rogan–Gladen estimator (`rogan_gladen`), as Elazar & Antoniak (2026) do: specificity is measured on pre-ChatGPT papers, sensitivity on the benchmark.
+Implemented in `analysis/calibration.py` and `scripts/calibrate.py` (26.12.). Everything is fitted on the held-out benchmark; the longitudinal papers are only scored. Abstracts only, because the benchmark has abstracts only.
+
+1. **Metrics:** the six key metrics (fixed in the pilot) plus the benchmark-derived word rate. They are not filtered by the RQ1 direction check, so that the RQ1 trend cannot select its own evidence; the regression decides their weights.
+2. **Standardise** each metric per domain against the human reference, the benchmark originals (pre-ChatGPT): z = (value − mean) / sd. A missing value counts as z = 0.
+3. **Combine** with a logistic regression (scikit-learn defaults, L2, balanced class weights): `original` against `rewrite` + `generate` of all four models. The score is the log-odds of *AI-edited*. `proofread` (no measurable change) and `rewrite_avoid` (adversarial) are only scored, never trained on. Correlated metrics can take weights against their own direction; the report shows a variant without word lists for the style metrics' own directions.
+4. **Calibrate out-of-fold:** 5-fold cross-validation with the versions of one abstract in the same fold. The derived word list, the z-score reference and the regression are re-fitted in every fold, so the list cannot leak into the test fold. Threshold: Youden's J on the out-of-fold scores. Reported: AUC, false-positive rate on the originals, detection rate per model and condition.
+5. **Estimate prevalence** per domain and year, two ways: (a) the mixture weight α in `f_year = (1−α)·f_human + α·f_AI`, with f the kernel density of the out-of-fold score of originals and of rewrite + generate, found by maximum likelihood (`score_mixture_alpha`, Liang et al. 2024 applied to the score); (b) the share above the threshold corrected with Rogan–Gladen (`rogan_gladen`), specificity and sensitivity from step 4. 95% bootstrap CIs over the papers of a cell (500 resamples).
+6. **Checks:** the 2020–2022 papers are never used for fitting, so their estimates are an independent false-positive check (should be ≈ 0). Robustness: the score without word lists, the score from word lists only, and Liang et al.'s word-occurrence mixture (`fit_alpha`) on the derived list.
+7. **Meaning:** α is the share of abstracts that look like a substantial rewrite or a generated abstract by current open models. Proofreading is invisible, so it is a lower bound on any AI use.
 
 ## 5. Reporting conventions
 
