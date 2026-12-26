@@ -34,7 +34,8 @@ is in `<job-name>-<job-id>.log`, the vLLM server's own log in `logs/vllm-<job-id
 2. Starts `vllm serve` on all GPUs of the job (tensor parallel), on a port derived from
    the job ID (GPU nodes are shared), and waits until it answers.
 3. Runs the runner for that one model (`--only vllm --model <model>`); outputs are appended
-   to `data/interim/intervention/benchmark.jsonl`. A re-run fills in only what is missing.
+   to `data/interim/intervention/benchmark-<model>.jsonl` (one file per model). A re-run
+   fills in only what is missing.
 4. Stops the server when the job ends.
 
 Models larger than one GPU need more GPUs, e.g. `sbatch -G A100:2 hpc/run_benchmark.sbatch
@@ -51,5 +52,4 @@ sbatch -G A100:4 hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
 ```
 
 GPU counts leave room for the KV cache at the 16k context the job sets (a request may
-use up to 8,000 output tokens). Jobs may run at the same time: each one appends only its
-own model's records.
+use up to 8,000 output tokens). Jobs may run at the same time: each model writes its own file.

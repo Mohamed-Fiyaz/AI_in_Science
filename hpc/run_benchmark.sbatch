@@ -7,8 +7,9 @@
 #   sbatch -G A100:2 hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
 #
 # The model is read from $HF_HOME (offline: nothing is downloaded). Outputs are appended to
-# data/interim/intervention/benchmark.jsonl; a re-run only fills in what is missing, so a
-# job that hits its time limit can simply be submitted again.
+# data/interim/intervention/benchmark-<model>.jsonl, one file per model so that jobs can
+# run at the same time; a re-run only fills in what is missing, so a job that hits its
+# time limit can simply be submitted again.
 #SBATCH --job-name=benchmark
 #SBATCH --partition=scc-gpu
 #SBATCH -G A100:1
@@ -59,4 +60,5 @@ cd "$REPO"
 apptainer exec --bind "$HF_HOME" "$SIF" env \
     PYTHONPATH="$DEPS:$REPO/src" VLLM_BASE_URL="http://localhost:$PORT/v1" \
     python3 scripts/run_intervention.py --corpus benchmark \
-    --config configs/intervention_main.yaml --only vllm --model "$MODEL" "$@"
+    --config configs/intervention_main.yaml --only vllm --model "$MODEL" \
+    --out "data/interim/intervention/benchmark-${MODEL//\//--}.jsonl" "$@"
