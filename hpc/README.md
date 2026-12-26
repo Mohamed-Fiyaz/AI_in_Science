@@ -45,10 +45,10 @@ meta-llama/Llama-3.3-70B-Instruct`. Each model needs an entry with `provider: vl
 ### Full benchmark (one job per model)
 
 ```
-sbatch           hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B
-sbatch           hpc/run_benchmark.sbatch openai/gpt-oss-120b
-sbatch -G A100:2 hpc/run_benchmark.sbatch google/gemma-4-31B-it
-sbatch -G A100:4 hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
+sbatch                      hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B
+sbatch                      hpc/run_benchmark.sbatch openai/gpt-oss-120b
+sbatch -G A100:2             hpc/run_benchmark.sbatch google/gemma-4-31B-it
+sbatch -G A100:4 --mem=128G hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
 ```
 
 GPU counts leave room for the KV cache at the 16k context the job sets (a request may

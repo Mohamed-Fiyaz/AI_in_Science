@@ -4,7 +4,7 @@
 #
 #   sbatch hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B --per-domain 2   # small test
 #   sbatch hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B                  # all abstracts
-#   sbatch -G A100:2 hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
+#   sbatch -G A100:4 --mem=128G hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
 #
 # The model is read from $HF_HOME (offline: nothing is downloaded). Outputs are appended to
 # data/interim/intervention/benchmark-<model>.jsonl, one file per model so that jobs can
