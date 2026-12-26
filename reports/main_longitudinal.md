@@ -82,6 +82,23 @@ Fixed in the pilot, before this corpus was collected. 24 tests in one Holm famil
 | Share of passive sentences | Biomed | 0.470 → 0.445 | −0.14 [−0.23, −0.05] | negligible | 0.013 | **yes** |
 | Nouns per verb | Biomed | 2.82 → 2.72 | −0.11 [−0.19, −0.02] | negligible | 0.103 | no |
 
+## 2b. Marker words: fixed list vs. benchmark-derived list
+
+The fixed list holds 36 stems known from the literature on ChatGPT vocabulary. The derived list was learned on the held-out benchmark (words that the AI versions use far more often than their originals; `reports/benchmark.md` §5) and is never fitted to these papers. Per 1,000 words.
+
+| List | Text | Domain | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|
+| Fixed list | abstracts | CS | 1.71 | 2.51 | 2.10 | 4.43 | 5.33 | 6.01 | 2.34 |
+| Fixed list | abstracts | Biomed | 1.74 | 0.720 | 1.26 | 0.853 | 2.62 | 3.30 | 3.07 |
+| Fixed list | full papers | CS | 0.766 | 0.979 | 1.03 | 1.67 | 3.54 | 3.42 | 1.53 |
+| Fixed list | full papers | Biomed | 0.941 | 0.656 | 0.680 | 0.916 | 1.64 | 2.27 | 2.00 |
+| Benchmark-derived list | abstracts | CS | 16.7 | 18.5 | 18.3 | 21.8 | 27.9 | 32.4 | 25.4 |
+| Benchmark-derived list | abstracts | Biomed | 16.9 | 14.8 | 15.1 | 15.6 | 19.1 | 23.6 | 25.7 |
+| Benchmark-derived list | full papers | CS | 10.5 | 10.1 | 10.4 | 12.3 | 17.7 | 21.2 | 18.2 |
+| Benchmark-derived list | full papers | Biomed | 12.7 | 11.8 | 12.3 | 13.0 | 15.3 | 18.8 | 20.5 |
+
+![Marker words](figures/main_markers.png)
+
 ## 3. Checks
 
 **Placebo.** The same test inside the pre-ChatGPT period (2020 vs. January–November 2022). A metric that already moved here was changing for other reasons. It compares fewer papers than the main test, so small earlier trends can go unnoticed: look at the size of the placebo δ too, not only its p-value. **2024–2026 only** leaves out 2023, when many published papers were still written before ChatGPT.

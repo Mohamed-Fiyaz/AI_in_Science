@@ -58,6 +58,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `intervention/runner.py` | Applies the conditions (proofread / rewrite / generate, two-step: extract facts, then write from title + facts; plus `rewrite_avoid` in the full benchmark) to each abstract. Picks a prompt variant per abstract by stable hash, strips leftover labels from outputs, limits a model to a fixed subset if its quota is small. Appends JSONL, resumes and retries failures, throttles for free tiers | `run`, `run_one`, `choose_template`, `load_outputs` |
 | `analysis/stats.py` | Bootstrap confidence intervals, Cliff's δ effect size, Mann–Whitney and Wilcoxon signed-rank tests, Holm correction | `bootstrap_ci`, `cliffs_delta`, `mann_whitney_p`, `wilcoxon_p`, `holm` |
 | `analysis/benchmark.py` | Merges the benchmark's per-model output files, derives a word list from AI versions vs. originals, counts models that move a metric like the real papers | `combine_outputs`, `derive_markers`, `direction_agreement` |
+| `analysis/figures.py` | Shared figure style: fixed colour-blind-checked colours, model markers, recessive axes | `model_styles`, `clean_axes`, `DOMAIN_COLORS` |
 | `analysis/markdown.py` | Table and number formatting shared by the Markdown reports | `rows`, `num`, `signed`, `p_text`, `size` |
 | `analysis/prevalence.py` | Corpus-level share of AI-assisted texts: Liang et al.'s maximum-likelihood mixture estimate (α) and the Rogan–Gladen false-positive correction | `fit_alpha`, `estimate_alpha`, `rogan_gladen` |
 
@@ -72,7 +73,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with a corpus switch (benchmark / pilot) and filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
 | `scripts/compute_metrics.py` | Main corpus: every metric at three text levels (about 7 min) → `data/processed/main_metrics.parquet`, `main_embeddings.npz`. Adds `derived_marker_rate` once `reports/benchmark_markers.csv` exists |
 | `scripts/longitudinal_report.py` | RQ1 report from those metrics: yearly values in real units, effect sizes, significance tests → `reports/main_longitudinal.md`, `reports/figures/main_*.png` |
-| `scripts/benchmark_report.py` | RQ2 report from the benchmark outputs: sanity checks, key metrics original → AI per model and condition (δ, Wilcoxon + Holm), direction check against RQ1, marker words named / not named in the prompt, derived word list → `reports/benchmark.md`, `reports/benchmark_markers.csv`; per-text metrics (originals and AI versions) → `data/processed/benchmark_metrics.parquet` |
+| `scripts/benchmark_report.py` | RQ2 report from the benchmark outputs: sanity checks, key metrics original → AI per model and condition (δ, Wilcoxon + Holm), direction check against RQ1, marker words named / not named in the prompt, derived word list → `reports/benchmark.md`, `reports/benchmark_markers.csv`, `reports/figures/benchmark_conditions.png`; per-text metrics (originals and AI versions) → `data/processed/benchmark_metrics.parquet` |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
@@ -101,7 +102,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 
 ## 5. Figures (`reports/figures/`)
 
-Main-corpus figures (`main_yearly_abstract.png`, `main_yearly_fulltext.png`, `main_convergence.png`) are explained in [`reports/main_longitudinal.md`](../reports/main_longitudinal.md): yearly means in real units with a 95% CI band (102 papers per domain and year), and semantic dispersion within subdomains. The rest of this section covers the pilot.
+Main-corpus figures (`main_yearly_abstract.png`, `main_yearly_fulltext.png`, `main_markers.png`, `main_convergence.png`) are explained in [`reports/main_longitudinal.md`](../reports/main_longitudinal.md): yearly means in real units with a 95% CI band (102 papers per domain and year), the fixed vs. benchmark-derived marker words per year, and semantic dispersion within subdomains. The benchmark figure `benchmark_conditions.png` is explained in [`reports/benchmark.md`](../reports/benchmark.md): each key metric per condition, one dot per model (mean, 95% CI), against the original abstracts. Colours, markers and axis style are shared through `src/aiscience/analysis/figures.py`. The rest of this section covers the pilot.
 
 The pilot figures show individual papers as faint dots and group means as solid markers, with *n* in the title. With 4 papers per domain and year, the pilot validates the pipeline; it does not support statistical claims.
 

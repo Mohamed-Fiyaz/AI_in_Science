@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from aiscience.analysis.figures import DOMAIN_COLORS, INK, INK_2, clean_axes  # noqa: E402
 from aiscience.analysis.markdown import num, p_text, rows, signed, size  # noqa: E402
 from aiscience.analysis.stats import (  # noqa: E402
     bootstrap_ci,
@@ -53,9 +54,12 @@ OTHER_METRICS = {
 }
 DOMAINS = {"cs": "CS", "biomed": "Biomed"}
 LEVELS = {"abstract": "abstracts", "fulltext": "full papers"}
-BLUE, ORANGE = "#257de0", "#f47230"
-COLORS = {"cs": BLUE, "biomed": ORANGE}
-INK, INK_2, GRID = "#191919", "#666666", "#e5e5e5"
+COLORS = DOMAIN_COLORS
+#: Marker-word lists compared in their own figure (fixed list vs. benchmark-derived).
+MARKER_LISTS = {
+    "marker_rate": "Fixed list",
+    "derived_marker_rate": "Benchmark-derived list",
+}
 CHATGPT_X = 2022.5  # between the yearly points 2022 and 2023
 
 
@@ -92,13 +96,7 @@ def effect_rows(res: pd.DataFrame, labels: dict) -> list[list]:
 
 
 def style_axes(ax, years) -> None:
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(INK_2)
-    ax.tick_params(colors=INK_2, labelsize=9)
-    ax.yaxis.grid(True, color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
+    clean_axes(ax)
     ax.set_xticks(years)
     ax.axvline(CHATGPT_X, color=INK_2, linewidth=1, linestyle="--", zorder=1)
 
@@ -113,26 +111,71 @@ def finish(fig, title: str, out: Path) -> None:
     plt.close(fig)
 
 
+def plot_yearly(ax, sub: pd.DataFrame, metric: str, label: str) -> None:
+    """One panel: yearly mean per domain with a 95 % bootstrap CI band."""
+    years = sorted(sub.year.unique())
+    for dom, color in COLORS.items():
+        groups = [sub[(sub.domain == dom) & (sub.year == y)][metric] for y in years]
+        lo, hi = zip(*(bootstrap_ci(g) for g in groups), strict=True)
+        ax.fill_between(years, lo, hi, color=color, alpha=0.18, linewidth=0)
+        ax.plot(years, [g.mean() for g in groups], color=color, linewidth=2, marker="o",
+                markersize=5)  # fmt: skip
+    ax.set_title(label, fontsize=10, color=INK, loc="left")
+    style_axes(ax, years)
+
+
+def label_chatgpt(ax) -> None:
+    ax.annotate("ChatGPT", xy=(CHATGPT_X, 1), xycoords=("data", "axes fraction"),
+                xytext=(-3, -2), textcoords="offset points", fontsize=8, color=INK_2,
+                va="top", ha="right")  # fmt: skip
+
+
 def fig_yearly(table: pd.DataFrame, level: str, out: Path) -> None:
     """Yearly mean of each key metric in its own unit, with a 95 % bootstrap CI band."""
     sub = table[table.level == level]
-    years = sorted(sub.year.unique())
     fig, axes = plt.subplots(2, 3, figsize=(12, 6.6))
     for ax, (metric, label) in zip(axes.flat, KEY_METRICS.items(), strict=True):
-        for dom, color in COLORS.items():
-            groups = [sub[(sub.domain == dom) & (sub.year == y)][metric] for y in years]
-            lo, hi = zip(*(bootstrap_ci(g) for g in groups), strict=True)
-            ax.fill_between(years, lo, hi, color=color, alpha=0.18, linewidth=0)
-            ax.plot(years, [g.mean() for g in groups], color=color, linewidth=2, marker="o",
-                    markersize=5)  # fmt: skip
-        ax.set_title(label, fontsize=10, color=INK, loc="left")
-        style_axes(ax, years)
-    axes.flat[0].annotate("ChatGPT", xy=(CHATGPT_X, 1), xycoords=("data", "axes fraction"),
-                          xytext=(-3, -2), textcoords="offset points", fontsize=8, color=INK_2,
-                          va="top", ha="right")  # fmt: skip
+        plot_yearly(ax, sub, metric, label)
+    label_chatgpt(axes.flat[0])
     n = sub.groupby(["domain", "year"]).size().min()
     finish(fig, f"{LEVELS[level].capitalize()}: yearly mean, band = 95% CI "
                 f"(n = {n} papers per domain and year)", out)  # fmt: skip
+
+
+def fig_markers(table: pd.DataFrame, out: Path) -> None:
+    """Fixed vs. benchmark-derived marker words per year, for abstracts and full papers.
+
+    Each panel has its own y-scale: the two lists differ in size, so compare the shapes
+    of the curves (rise after ChatGPT, the 2026 values), not their heights.
+    """
+    fig, axes = plt.subplots(2, 2, figsize=(10, 6.6))
+    for row, (level, level_label) in zip(axes, LEVELS.items(), strict=True):
+        sub = table[table.level == level]
+        for ax, (metric, label) in zip(row, MARKER_LISTS.items(), strict=True):
+            plot_yearly(ax, sub, metric, f"{level_label.capitalize()} · {label.lower()}")
+            ax.set_ylim(bottom=0)
+        row[0].set_ylabel("per 1,000 words", color=INK_2, fontsize=9)
+    label_chatgpt(axes[0, 0])
+    n = table[table.level == "fulltext"].groupby(["domain", "year"]).size().min()
+    finish(fig, f"Marker words per 1,000 words (band = 95% CI, n ≥ {n} papers "
+                "per domain and year)", out)  # fmt: skip
+
+
+def marker_section(table: pd.DataFrame, name: str) -> list[str]:
+    """Yearly table and figure: fixed vs. benchmark-derived marker words."""
+    years = sorted(table.year.unique())
+    means = table.groupby(["level", "domain", "year"])[list(MARKER_LISTS)].mean()
+    md = ["## 2b. Marker words: fixed list vs. benchmark-derived list", "",
+          "The fixed list holds 36 stems known from the literature on ChatGPT vocabulary. The "
+          "derived list was learned on the held-out benchmark (words that the AI versions use "
+          "far more often than their originals; `reports/benchmark.md` §5) and is never fitted "
+          "to these papers. Per 1,000 words.", ""]  # fmt: skip
+    md += rows(["List", "Text", "Domain", *years],
+               [[label, LEVELS[lv], DOMAINS[d],
+                 *(num(means.loc[(lv, d, y), m]) for y in years)]
+                for m, label in MARKER_LISTS.items()
+                for lv in LEVELS for d in DOMAINS])  # fmt: skip
+    return md + [f"![Marker words](figures/{name}_markers.png)", ""]
 
 
 def convergence(table: pd.DataFrame, vectors: dict) -> pd.DataFrame:
@@ -175,6 +218,9 @@ def main() -> None:
     figs = ROOT / "reports" / "figures"
     for level in LEVELS:
         fig_yearly(table, level, figs / f"{name}_yearly_{level}.png")
+    has_derived = "derived_marker_rate" in table
+    if has_derived:
+        fig_markers(table, figs / f"{name}_markers.png")
     conv = convergence(table, vectors)
     fig_convergence(conv, figs / f"{name}_convergence.png")
 
@@ -223,6 +269,8 @@ def main() -> None:
     for level, label in LEVELS.items():
         md += [f"### {label.capitalize()}", ""]
         md += rows(head, effect_rows(key[key.level == level], KEY_METRICS))
+    if has_derived:
+        md += marker_section(table, name)
     md += ["## 3. Checks", "",
            "**Placebo.** The same test inside the pre-ChatGPT period (2020 vs. January–November "
            "2022). A metric that already moved here was changing for other reasons. It compares "

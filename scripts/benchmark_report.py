@@ -16,13 +16,18 @@ import argparse
 from datetime import date
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
 import yaml
 
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+
 from aiscience.analysis.benchmark import combine_outputs, derive_markers, direction_agreement
+from aiscience.analysis.figures import INK, INK_2, clean_axes, model_styles
 from aiscience.analysis.markdown import num, rows, signed
-from aiscience.analysis.stats import cliffs_delta, holm, wilcoxon_p
+from aiscience.analysis.stats import bootstrap_ci, cliffs_delta, holm, wilcoxon_p
 from aiscience.data.schema import CHATGPT_RELEASE
 from aiscience.metrics import KEY_METRICS, semantic, text_features
 from aiscience.metrics.change import edit_ratio, number_recall
@@ -104,6 +109,61 @@ def save_text_metrics(
     return path
 
 
+#: Order on the x-axis of the figure: the light edit, the two rewrites, then generation.
+FIG_CONDITIONS = ["proofread", "rewrite", "rewrite_avoid", "generate"]
+
+
+def fig_conditions(
+    out: pd.DataFrame, f_orig: pd.DataFrame, f_out: pd.DataFrame, models: list[str], path: Path
+) -> None:
+    """Each key metric per condition: one dot per model (mean, 95 % CI) against the originals.
+
+    The grey line and band are the mean of the original abstracts with its 95 % CI, so a
+    dot away from the band means the condition moved the metric.
+    """
+    styles = model_styles(models)
+    conds = [c for c in FIG_CONDITIONS if c in set(out["condition"])]
+    offsets = np.linspace(-0.24, 0.24, len(models)) if len(models) > 1 else [0.0]
+    fig, axes = plt.subplots(2, 3, figsize=(12, 6.8))
+    for ax, (metric, label) in zip(axes.flat, KEY_METRICS.items(), strict=True):
+        base = f_orig[metric]
+        lo, hi = bootstrap_ci(base)
+        ax.axhspan(lo, hi, color=INK_2, alpha=0.12, linewidth=0)
+        ax.axhline(base.mean(), color=INK_2, linewidth=1.2, linestyle="--")
+        for model, dx in zip(models, offsets, strict=True):
+            for x, cond in enumerate(conds):
+                cell = (out.model == model) & (out.condition == cond)
+                values = f_out.loc[out.index[cell], metric]
+                if values.empty:
+                    continue
+                c_lo, c_hi = bootstrap_ci(values)
+                mean = values.mean()
+                ax.errorbar(x + dx, mean, yerr=[[mean - c_lo], [c_hi - mean]], fmt="none",
+                            ecolor=styles[model]["color"], elinewidth=1.5, capsize=0)
+                ax.plot(x + dx, mean, linestyle="none", markersize=7,
+                        markeredgecolor="white", markeredgewidth=1, **styles[model])  # fmt: skip
+        ax.set_xticks(range(len(conds)), [c.replace("_", "\n") for c in conds])
+        ax.set_xlim(-0.55, len(conds) - 0.45)
+        ax.set_title(label, fontsize=10, color=INK, loc="left")
+        clean_axes(ax)
+    axes.flat[0].annotate("originals", xy=(1, f_orig["marker_rate"].mean()),
+                          xycoords=("axes fraction", "data"), xytext=(-2, 3),
+                          textcoords="offset points", ha="right", va="bottom", fontsize=8,
+                          color=INK_2)  # fmt: skip
+    handles = [plt.Line2D([], [], linestyle="none", markersize=7, label=short(m), **styles[m])
+               for m in models]  # fmt: skip
+    handles.append(plt.Line2D([], [], color=INK_2, linestyle="--", label="original abstracts"))
+    fig.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.005, 0.955),
+               ncol=len(handles), frameon=False, fontsize=9)  # fmt: skip
+    n = out.groupby(["model", "condition"]).size().min()
+    fig.suptitle(f"What each condition does to the key metrics (mean, 95% CI; n = {n} "
+                 "abstracts per dot)", x=0.01, y=0.99, ha="left", fontsize=12,
+                 color=INK)  # fmt: skip
+    fig.tight_layout(rect=(0, 0, 1, 0.91))
+    fig.savefig(path, dpi=200)
+    plt.close(fig)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inputs", nargs="+", type=Path)
@@ -157,6 +217,8 @@ def main() -> None:
     emb_x = semantic.embed(out["text"].tolist())
     out["similarity"] = semantic.rowwise_similarity(emb_x, emb_o.loc[out["orig_id"]].to_numpy())
     save_text_metrics(orig, out, f_orig, f_out)
+    figure = ROOT / "reports" / "figures" / "benchmark_conditions.png"
+    fig_conditions(out, f_orig, f_out, models, figure)
 
     # 3. Paired tests: each output against its own original, Holm over all key tests.
     tests = []
@@ -217,7 +279,10 @@ def main() -> None:
          for m in models for c in CONDITIONS if (m, c) in sanity.index],
     )  # fmt: skip
 
-    md += ["## 2. Key metrics: original → AI version", ""]
+    md += ["## 2. Key metrics: original → AI version", "",
+           "Grey line and band: the original abstracts (mean, 95 % CI). Each dot: one model "
+           "under one condition. The tables below give the same numbers.", "",
+           f"![Key metrics per condition](figures/{figure.name})", ""]  # fmt: skip
     for metric, label in KEY_METRICS.items():
         t = tests[tests.metric == metric].set_index(["model", "condition"])
         md += [f"### {label}", ""]

@@ -31,6 +31,10 @@ Length: AI words / original words. Edit ratio: changed characters / original cha
 
 ## 2. Key metrics: original → AI version
 
+Grey line and band: the original abstracts (mean, 95 % CI). Each dot: one model under one condition. The tables below give the same numbers.
+
+![Key metrics per condition](figures/benchmark_conditions.png)
+
 ### Marker words per 1,000 words
 
 | Condition | Qwen3.8-27B | gemma-4-31B-it | Llama-3.3-70B-Instruct | gpt-oss-120b |
