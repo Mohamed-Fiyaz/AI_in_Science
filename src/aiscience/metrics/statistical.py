@@ -107,6 +107,27 @@ def js_divergence(texts_a: Iterable[str], texts_b: Iterable[str]) -> float:
     return float(jensenshannon(p / p.sum(), q / q.sum(), base=2) ** 2)
 
 
+def named_stems(text: str, stems: Iterable[str] = MARKER_STEMS) -> tuple[str, ...]:
+    """The stems that some word of ``text`` matches (e.g. the words a prompt names).
+
+    Splits a marker list into the stems a prompt told the model to avoid and the rest,
+    so a drop in the named stems is not mistaken for evidence (it was requested).
+    """
+    parts = {part for tok in tokenize(text) for part in tok.split("-")}
+    return tuple(s for s in stems if any(p.startswith(s) for p in parts))
+
+
+def word_rate(tokens: list[str], words: Iterable[str]) -> float:
+    """Occurrences of the given whole words per 1,000 tokens (exact match, no prefixes).
+
+    For data-derived word lists, whose entries are word forms rather than stems.
+    """
+    if not tokens:
+        return float("nan")
+    words = set(words)
+    return 1000.0 * sum(t in words for t in tokens) / len(tokens)
+
+
 def is_are_rate(tokens: list[str]) -> float:
     """Occurrences of "is" and "are" per 1,000 tokens.
 

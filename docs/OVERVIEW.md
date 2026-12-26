@@ -49,14 +49,16 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `data/pubmed.py` | Samples biomedical research articles per MeSH term and year through NCBI E-utilities. Excludes reviews, editorials, case reports etc. With `require_fulltext`, only PMC open-access articles qualify | `sample`, `build_query`, `parse_efetch` |
 | `data/clean.py` | Cleans abstracts before any metric or model sees them: LaTeX → placeholder, URLs and availability notes, publisher and trial-registry boilerplate removed (raw text kept as `abstract_raw`). Recognises survey/review/position-paper titles | `clean_abstract`, `is_review_title` |
 | `data/fulltext.py` | Downloads full texts (arXiv v1 HTML; PMC open-access JATS XML) and keeps only running prose, split into typed sections (intro, methods, results, …) | `fetch`, `parse_arxiv_html`, `parse_pmc_xml`, `section_type`, `has_fulltext` |
-| `metrics/statistical.py` | Tokenizer, marker-word rate (frozen 36-stem list `v0`), *is/are* rate, MATTR, MTLD, Jensen–Shannon divergence; Kobak-style excess word frequencies | `statistical_features`, `MARKER_STEMS`, `excess_frequency` |
+| `metrics/statistical.py` | Tokenizer, marker-word rate (frozen 36-stem list `v0`; split into stems a prompt names and the rest), rate of a given word list, *is/are* rate, MATTR, MTLD, Jensen–Shannon divergence; Kobak-style excess word frequencies | `statistical_features`, `MARKER_STEMS`, `named_stems`, `word_rate`, `excess_frequency` |
 | `metrics/linguistic.py` | spaCy-based sentence length, POS shares, noun/verb ratio, nominalisation, passive voice, dependency depth, hedges/boosters, Biber features (participial clauses, agentless passive, phrasal coordination, downtoners); `textstat` readability. Parser selectable (`sm` default, `trf` for checks) | `linguistic_features` |
 | `metrics/semantic.py` | Sentence embeddings (MiniLM; Qwen3-Embedding-0.6B for the full study); long texts are embedded in ≤200-word chunks and averaged. Per text: local coherence, semantic spread, nearest-neighbour similarity. Per group: dispersion, Vendi score, centroid distance, AI-direction projection | `embed`, `embed_long`, `sentence_features`, `vendi_score`, `dispersion` |
 | `metrics/change.py` | Benchmark only: how much an AI version changed its original (edit ratio, number recall) | `edit_ratio`, `number_recall` |
-| `metrics/__init__.py` | All per-text features (statistical + linguistic) as one table | `text_features` |
+| `metrics/__init__.py` | All per-text features (statistical + linguistic) as one table; the six key metrics | `text_features`, `KEY_METRICS` |
 | `intervention/providers.py` | Thin wrappers for Groq (gpt-oss-120b, Qwen) and Google Gemini that return text plus provenance (served model version, tokens, request ID) | `call_groq`, `call_google` |
 | `intervention/runner.py` | Applies the conditions (proofread / rewrite / generate, two-step: extract facts, then write from title + facts; plus `rewrite_avoid` in the full benchmark) to each abstract. Picks a prompt variant per abstract by stable hash, strips leftover labels from outputs, limits a model to a fixed subset if its quota is small. Appends JSONL, resumes and retries failures, throttles for free tiers | `run`, `run_one`, `choose_template`, `load_outputs` |
-| `analysis/stats.py` | Bootstrap confidence intervals and Cliff's δ effect size | `bootstrap_ci`, `cliffs_delta` |
+| `analysis/stats.py` | Bootstrap confidence intervals, Cliff's δ effect size, Mann–Whitney and Wilcoxon signed-rank tests, Holm correction | `bootstrap_ci`, `cliffs_delta`, `mann_whitney_p`, `wilcoxon_p`, `holm` |
+| `analysis/benchmark.py` | Merges the benchmark's per-model output files, derives a word list from AI versions vs. originals, counts models that move a metric like the real papers | `combine_outputs`, `derive_markers`, `direction_agreement` |
+| `analysis/markdown.py` | Table and number formatting shared by the Markdown reports | `rows`, `num`, `signed`, `p_text`, `size` |
 | `analysis/prevalence.py` | Corpus-level share of AI-assisted texts: Liang et al.'s maximum-likelihood mixture estimate (α) and the Rogan–Gladen false-positive correction | `fit_alpha`, `estimate_alpha`, `rogan_gladen` |
 
 ## 3. Scripts, configs, tests
@@ -68,8 +70,9 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/run_intervention.py` | Runs the AI conditions on balanced pre-ChatGPT abstracts. `--only groq`, `--list-groq-models`, `--list-gemini-models` |
 | `scripts/view_interventions.py` | Exports the AI outputs (with each version's metric changes) to `data/processed/<corpus>_interventions.js` for the viewer `reports/interventions.html`. The data file stays local (it contains paper abstracts). |
 | `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
-| `scripts/compute_metrics.py` | Main corpus: every metric at three text levels (about 7 min) → `data/processed/main_metrics.parquet`, `main_embeddings.npz` |
+| `scripts/compute_metrics.py` | Main corpus: every metric at three text levels (about 7 min) → `data/processed/main_metrics.parquet`, `main_embeddings.npz`. Adds `derived_marker_rate` once `reports/benchmark_markers.csv` exists |
 | `scripts/longitudinal_report.py` | RQ1 report from those metrics: yearly values in real units, effect sizes, significance tests → `reports/main_longitudinal.md`, `reports/figures/main_*.png` |
+| `scripts/benchmark_report.py` | RQ2 report from the benchmark outputs: sanity checks, key metrics original → AI per model and condition (δ, Wilcoxon + Holm), direction check against RQ1, marker words named / not named in the prompt, derived word list → `reports/benchmark.md`, `reports/benchmark_markers.csv` |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
@@ -89,7 +92,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `data/raw/<source>/*.txt` | API response | raw XML / JSON / HTML, named by request hash |
 | `data/processed/<corpus>_corpus.parquet` (`pilot`, `main`, `benchmark`) | paper | `id, source, domain, category, year, v1_date, last_date, title, abstract, abstract_raw, structured` (+ `pmcid`, `mesh`, `journal` for PubMed) |
 | `data/processed/<corpus>_fulltext.parquet` (`pilot`, `main`) | paper section | `id, section_idx, section_title, section_type, n_words, text` |
-| `data/interim/intervention/pilot.jsonl` | AI output | `orig_id, condition, provider, model, model_version, prompt_id, facts (generate), text, stop_reason, tokens, request_id, timestamp` (failed calls carry `error`) |
+| `data/interim/intervention/pilot.jsonl`, `benchmark-<model>.jsonl` | AI output | `orig_id, condition, provider, model, model_version, prompt_id, facts (generate), text, stop_reason, tokens, request_id, timestamp` (failed calls carry `error`) |
 | `data/processed/pilot_metrics.parquet` | text × level | `id, orig_id, domain, year, condition, model, post_chatgpt, level` + every metric column |
 | `data/processed/main_metrics.parquet`, `main_embeddings.npz` | text × level | `id, domain, category, year, v1_date, post_chatgpt, level` + every metric column; unit embeddings per level |
 

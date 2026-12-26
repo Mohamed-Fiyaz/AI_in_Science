@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import numpy as np
-from scipy.stats import mannwhitneyu
+from scipy.stats import mannwhitneyu, wilcoxon
 
 
 def bootstrap_ci(
@@ -61,6 +61,23 @@ def mann_whitney_p(a, b) -> float:
     if len(a) == 0 or len(b) == 0:
         return float("nan")
     return float(mannwhitneyu(a, b, alternative="two-sided").pvalue)
+
+
+def wilcoxon_p(after, before) -> float:
+    """Two-sided p-value of the Wilcoxon signed-rank test for paired values.
+
+    For the benchmark, where every AI output is compared with its own original.
+    Pairs with a missing value are dropped; no change at all gives p = 1.
+    """
+    a = np.asarray(after, dtype=float)
+    b = np.asarray(before, dtype=float)
+    keep = ~(np.isnan(a) | np.isnan(b))
+    diff = a[keep] - b[keep]
+    if len(diff) == 0:
+        return float("nan")
+    if np.all(diff == 0):
+        return 1.0
+    return float(wilcoxon(diff, alternative="two-sided").pvalue)
 
 
 def holm(p_values) -> np.ndarray:

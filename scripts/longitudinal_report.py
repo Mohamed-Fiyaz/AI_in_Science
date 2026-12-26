@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from aiscience.analysis.markdown import num, p_text, rows, signed, size  # noqa: E402
 from aiscience.analysis.stats import (  # noqa: E402
     bootstrap_ci,
     cliffs_delta,
@@ -25,19 +26,10 @@ from aiscience.analysis.stats import (  # noqa: E402
     holm,
     mann_whitney_p,
 )
-from aiscience.metrics import semantic  # noqa: E402
+from aiscience.metrics import KEY_METRICS, semantic  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: The six key metrics were fixed in the pilot, before the main corpus was collected.
-KEY_METRICS = {
-    "marker_rate": "Marker words per 1,000 words",
-    "mattr": "Lexical diversity (MATTR, 0–1)",
-    "sent_len_mean": "Sentence length (words)",
-    "flesch_kincaid_grade": "Reading grade (Flesch–Kincaid)",
-    "passive_rate": "Share of passive sentences",
-    "noun_verb_ratio": "Nouns per verb",
-}
 #: Everything else is exploratory and corrected as its own family of tests.
 OTHER_METRICS = {
     "is_are_rate": "is / are per 1,000 words",
@@ -56,6 +48,8 @@ OTHER_METRICS = {
     "knn_similarity": "Similarity to 5 nearest papers",
     "coherence": "Local coherence",
     "spread": "Semantic spread",
+    # Only present once scripts/benchmark_report.py has derived the list.
+    "derived_marker_rate": "Benchmark-derived AI words per 1,000 words",
 }
 DOMAINS = {"cs": "CS", "biomed": "Biomed"}
 LEVELS = {"abstract": "abstracts", "fulltext": "full papers"}
@@ -63,31 +57,6 @@ BLUE, ORANGE = "#257de0", "#f47230"
 COLORS = {"cs": BLUE, "biomed": ORANGE}
 INK, INK_2, GRID = "#191919", "#666666", "#e5e5e5"
 CHATGPT_X = 2022.5  # between the yearly points 2022 and 2023
-
-
-def rows(header: list[str], body: list[list]) -> list[str]:
-    out = ["| " + " | ".join(map(str, header)) + " |", "|" + "---|" * len(header)]
-    return out + ["| " + " | ".join(map(str, r)) + " |" for r in body] + [""]
-
-
-def num(v: float) -> str:
-    return f"{v:.3f}" if abs(v) < 1 else f"{v:.2f}" if abs(v) < 10 else f"{v:.1f}"
-
-
-def signed(v: float) -> str:
-    return f"{v:+.2f}".replace("-", "−")
-
-
-def p_text(p: float) -> str:
-    return "–" if np.isnan(p) else "< 0.001" if p < 0.001 else f"{p:.3f}"
-
-
-def size(delta: float) -> str:
-    """Conventional labels for |Cliff's delta| (Romano et al. 2006)."""
-    d = abs(delta)
-    return (
-        "negligible" if d < 0.147 else "small" if d < 0.33 else "medium" if d < 0.474 else "large"
-    )
 
 
 def compare(table: pd.DataFrame, metrics: dict, before, after) -> pd.DataFrame:
@@ -213,7 +182,8 @@ def main() -> None:
         return ~t.post_chatgpt
 
     key = compare(table, KEY_METRICS, before, lambda t: t.post_chatgpt)
-    other = compare(table, OTHER_METRICS, before, lambda t: t.post_chatgpt)
+    other_metrics = {k: v for k, v in OTHER_METRICS.items() if k in table}
+    other = compare(table, other_metrics, before, lambda t: t.post_chatgpt)
     # Placebo: did the metric already move before ChatGPT existed?
     placebo = compare(table, KEY_METRICS, lambda t: t.year == 2020,
                       lambda t: (t.year == 2022) & ~t.post_chatgpt)  # fmt: skip
@@ -283,7 +253,7 @@ def main() -> None:
            "too optimistic.", ""]  # fmt: skip
     for level, label in LEVELS.items():
         md += [f"### {label.capitalize()}", ""]
-        md += rows(head, effect_rows(other[other.level == level], OTHER_METRICS))
+        md += rows(head, effect_rows(other[other.level == level], other_metrics))
     out = ROOT / "reports" / f"{name}_longitudinal.md"
     out.write_text("\n".join(md), encoding="utf-8")
     print("->", out.relative_to(ROOT))

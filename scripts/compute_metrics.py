@@ -5,6 +5,8 @@
 Reads data/processed/<corpus>_corpus.parquet and <corpus>_fulltext.parquet. Writes:
   data/processed/<corpus>_metrics.parquet      one row per paper and text level
   data/processed/<corpus>_embeddings.npz       unit vectors, one array per level (same order)
+If reports/benchmark_markers.csv exists (written by scripts/benchmark_report.py), the
+rate of those benchmark-derived AI words is added as the column derived_marker_rate.
 Figures and tables are made separately by scripts/longitudinal_report.py.
 """
 
@@ -16,6 +18,7 @@ import pandas as pd
 
 from aiscience.data.schema import CHATGPT_RELEASE
 from aiscience.metrics import semantic, text_features
+from aiscience.metrics.statistical import tokenize, word_rate
 
 ROOT = Path(__file__).resolve().parents[1]
 PROCESSED = ROOT / "data" / "processed"
@@ -44,12 +47,18 @@ def main() -> None:
     corpus["post_chatgpt"] = corpus["v1_date"] >= pd.Timestamp(CHATGPT_RELEASE)
     sections = pd.read_parquet(PROCESSED / f"{name}_fulltext.parquet")
     meta = corpus.set_index("id")[["domain", "category", "year", "v1_date", "post_chatgpt"]]
+    markers = ROOT / "reports" / "benchmark_markers.csv"
+    derived = set(pd.read_csv(markers)["word"]) if markers.exists() else None
+    print(f"Benchmark-derived word list: {len(derived)} words" if derived else
+          "No benchmark-derived word list (reports/benchmark_markers.csv)")  # fmt: skip
 
     tables, vectors = [], {}
     for level, texts in level_texts(corpus, sections).items():
         print(f"{level}: {len(texts)} texts", flush=True)
         table = meta.loc[texts.index].reset_index().assign(level=level)
         table = pd.concat([table, text_features(texts.tolist())], axis=1)
+        if derived is not None:
+            table["derived_marker_rate"] = [word_rate(tokenize(t), derived) for t in texts]
         is_short = level == "abstract"
         emb = (semantic.embed if is_short else semantic.embed_long)(texts.tolist())
         if is_short:
