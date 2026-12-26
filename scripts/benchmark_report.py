@@ -247,7 +247,9 @@ def main() -> None:
         f"Words that the {', '.join(DERIVE_FROM)} versions use far more often than the "
         "originals (same abstracts, so topic words cancel out): in at least 5 % of the AI "
         "texts, at least twice as often as in the originals, and favoured by at least 3 "
-        "models (all, if fewer). Words that occur in the prompts are excluded. "
+        "models (all, if fewer). Words that occur verbatim in the prompts are excluded; "
+        "inflected forms of the named words (e.g. *enhancing*) can still appear and are "
+        "flagged in the CSV column `named_in_prompt`. "
         f"{len(derived)} words; {int(derived.in_v0_list.sum())} of them are already covered "
         f"by the fixed list. Full list: `reports/{markers_csv.name}`.",
         "",
