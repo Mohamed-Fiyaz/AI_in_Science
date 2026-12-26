@@ -128,7 +128,7 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 
 ## 5. All other metrics (exploratory)
 
-60 tests, Holm-corrected as their own family. Papers of one cell share neighbours, so the p-values of *similarity to 5 nearest papers* are somewhat too optimistic.
+64 tests, Holm-corrected as their own family. Papers of one cell share neighbours, so the p-values of *similarity to 5 nearest papers* are somewhat too optimistic.
 
 ### Abstracts
 
@@ -150,6 +150,7 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 | Similarity to 5 nearest papers | CS | 0.400 → 0.421 | +0.15 [+0.07, +0.24] | small | 0.026 | **yes** |
 | Local coherence | CS | 0.452 → 0.450 | −0.01 [−0.10, +0.07] | negligible | 1.000 | no |
 | Semantic spread | CS | 0.301 → 0.300 | −0.01 [−0.09, +0.08] | negligible | 1.000 | no |
+| Benchmark-derived AI words per 1,000 words | CS | 17.8 → 26.7 | +0.32 [+0.25, +0.40] | small | < 0.001 | **yes** |
 | is / are per 1,000 words | Biomed | 9.16 → 8.23 | −0.05 [−0.13, +0.04] | negligible | 1.000 | no |
 | Lexical diversity (MTLD) | Biomed | 73.8 → 85.5 | +0.22 [+0.14, +0.31] | small | < 0.001 | **yes** |
 | Sentence length spread (std) | Biomed | 9.63 → 9.15 | −0.08 [−0.16, +0.01] | negligible | 1.000 | no |
@@ -166,6 +167,7 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 | Similarity to 5 nearest papers | Biomed | 0.332 → 0.329 | −0.04 [−0.12, +0.05] | negligible | 1.000 | no |
 | Local coherence | Biomed | 0.472 → 0.442 | −0.19 [−0.27, −0.10] | small | < 0.001 | **yes** |
 | Semantic spread | Biomed | 0.301 → 0.323 | +0.19 [+0.11, +0.27] | small | < 0.001 | **yes** |
+| Benchmark-derived AI words per 1,000 words | Biomed | 15.7 → 20.9 | +0.21 [+0.12, +0.29] | small | < 0.001 | **yes** |
 
 ### Full papers
 
@@ -185,6 +187,7 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 | Adjectives (share of words) | CS | 0.091 → 0.099 | +0.26 [+0.18, +0.34] | small | < 0.001 | **yes** |
 | Adverbs (share of words) | CS | 0.036 → 0.036 | −0.01 [−0.09, +0.08] | negligible | 1.000 | no |
 | Similarity to 5 nearest papers | CS | 0.522 → 0.545 | +0.14 [+0.06, +0.23] | negligible | 0.043 | **yes** |
+| Benchmark-derived AI words per 1,000 words | CS | 10.3 → 17.2 | +0.54 [+0.47, +0.61] | large | < 0.001 | **yes** |
 | is / are per 1,000 words | Biomed | 10.8 → 9.35 | −0.15 [−0.23, −0.06] | small | 0.031 | **yes** |
 | Lexical diversity (MTLD) | Biomed | 70.9 → 77.7 | +0.21 [+0.13, +0.29] | small | < 0.001 | **yes** |
 | Sentence length spread (std) | Biomed | 12.5 → 12.0 | −0.14 [−0.22, −0.05] | negligible | 0.054 | no |
@@ -199,3 +202,4 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 | Adjectives (share of words) | Biomed | 0.103 → 0.106 | +0.10 [+0.03, +0.19] | negligible | 0.601 | no |
 | Adverbs (share of words) | Biomed | 0.030 → 0.030 | +0.09 [+0.01, +0.17] | negligible | 1.000 | no |
 | Similarity to 5 nearest papers | Biomed | 0.476 → 0.483 | +0.02 [−0.06, +0.11] | negligible | 1.000 | no |
+| Benchmark-derived AI words per 1,000 words | Biomed | 12.3 → 16.8 | +0.39 [+0.31, +0.46] | medium | < 0.001 | **yes** |
