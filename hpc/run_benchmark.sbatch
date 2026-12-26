@@ -12,6 +12,7 @@
 # time limit can simply be submitted again.
 #SBATCH --job-name=benchmark
 #SBATCH --partition=scc-gpu
+#SBATCH --nodes=1
 #SBATCH -G A100:1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
