@@ -40,3 +40,16 @@ is in `<job-name>-<job-id>.log`, the vLLM server's own log in `logs/vllm-<job-id
 Models larger than one GPU need more GPUs, e.g. `sbatch -G A100:2 hpc/run_benchmark.sbatch
 meta-llama/Llama-3.3-70B-Instruct`. Each model needs an entry with `provider: vllm` in
 `configs/intervention_main.yaml`.
+
+### Full benchmark (one job per model)
+
+```
+sbatch           hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B
+sbatch           hpc/run_benchmark.sbatch openai/gpt-oss-120b
+sbatch -G A100:2 hpc/run_benchmark.sbatch google/gemma-4-31B-it
+sbatch -G A100:4 hpc/run_benchmark.sbatch meta-llama/Llama-3.3-70B-Instruct
+```
+
+GPU counts leave room for the KV cache at the 16k context the job sets (a request may
+use up to 8,000 output tokens). Jobs may run at the same time: each one appends only its
+own model's records.

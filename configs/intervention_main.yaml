@@ -1,14 +1,11 @@
 # AI-intervention benchmark for the full study (RQ2), run on the held-out set
 # (configs/benchmark.yaml). The pilot keeps its own prompts in configs/intervention.yaml.
 #
+# Self-hosted models run on a GPU cluster, one model per job (see hpc/README.md):
+#   sbatch hpc/run_benchmark.sbatch Qwen/Qwen3.8-27B
+# Gemini runs from any machine through its API:
 #   .venv/bin/python scripts/run_intervention.py --corpus benchmark \
-#       --config configs/intervention_main.yaml
-#
-# The MODEL LIST BELOW IS PROVISIONAL: the full benchmark will run on larger open-weight
-# LLMs self-hosted on GPUs (HPC). Prompts and conditions stay as they are. An entry for a
-# model started with `vllm serve <model>` (address in VLLM_BASE_URL):
-#   - provider: vllm
-#     model: <name the server was started with>
+#       --config configs/intervention_main.yaml --only google
 #
 # Changes from the pilot prompts, and why:
 # - Each condition has several phrasings (variants). One fixed prompt can leave its own
@@ -27,27 +24,21 @@
 # Changing a prompt changes its prompt_id (content hash), which is stored with every output.
 
 models:
-  # Self-hosted on the GPU cluster (hpc/run_benchmark.sbatch starts the server). The name
-  # is the Hugging Face ID the server was started with. effort: none switches thinking off,
-  # as for Qwen on Groq in the pilot.
+  # Self-hosted with vLLM (hpc/run_benchmark.sbatch starts the server). The name is the
+  # Hugging Face ID the server was started with. Four families from four companies;
+  # GPUs per job (A100 80 GB) in brackets. Sampling stays at each model's defaults.
   - provider: vllm
-    model: Qwen/Qwen3.8-27B
-    effort: none
-  # Free tiers only; sampling parameters stay at provider defaults.
-  - provider: groq
-    model: openai/gpt-oss-120b     # largest text model on the Groq free tier (120B MoE)
-    effort: low
-    min_interval_s: 3
-  - provider: groq
-    model: qwen/qwen3.8-27b
-    effort: none
-    min_interval_s: 3
-  # Google's open-weight Gemma 4 (31B) on AI Studio: a third open family, and its free
-  # quota is large enough for the whole benchmark (checked 10.12.2026).
-  - provider: google
-    model: gemma-4-31b-it
-    min_interval_s: 4
-  # Gemini: only 20 requests/day on the free tier, so a fixed subset of abstracts.
+    model: Qwen/Qwen3.8-27B                    # [1] in the pilot (via Groq)
+    effort: none                               # thinking off, as in the pilot
+  - provider: vllm
+    model: openai/gpt-oss-120b                 # [1] in the pilot (via Groq); OpenAI's open model
+    effort: low                                # as in the pilot
+  - provider: vllm
+    model: google/gemma-4-31B-it               # [2] no thinking mode
+  - provider: vllm
+    model: meta-llama/Llama-3.3-70B-Instruct   # [4] 140 GB of weights; no thinking mode
+  # Gemini (closed model, API free tier): only 20 requests/day, so a fixed subset of
+  # abstracts chosen by a stable hash of the ID.
   - provider: google
     model: gemini-3.6-flash
     min_interval_s: 7

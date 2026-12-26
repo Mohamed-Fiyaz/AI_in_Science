@@ -29,6 +29,7 @@ A short, dated record of what was done, decided and found. The newest entries ar
 | 20.12.2026 | **Provider for self-hosted models** (`vllm`, OpenAI-compatible server), ready for the full benchmark. |
 | 23.12.2026 | **GPU cluster set up.** Access to the GWDG SCC; the group's models are pre-downloaded. Job scripts to build and test a pinned vLLM Apptainer image (v0.35.0) in `hpc/`. |
 | 24.12.2026 | **vLLM image works on the cluster** (A100 80 GB, driver 580, CUDA 13.2). Job script that serves one model and runs the benchmark against it; outputs record the exact weights snapshot and vLLM version. First self-hosted model: Qwen3.8-27B (thinking off, as in the pilot). |
+| 26.12.2026 | **Cluster test passed:** Qwen3.8-27B, 4 abstracts × 4 conditions, 16/16 outputs, no errors, 19 min. Proofread leaves the (clean) abstracts unchanged; rewrite keeps the length (1.02×) and raises marker words; rewrite_avoid keeps the length with no marker words; generate is 25 % longer than asked. **Benchmark models fixed:** Qwen3.8-27B, gpt-oss-120b, Gemma 4 31B, Llama 3.3 70B (self-hosted), plus a Gemini subset. |
 
 ## Next
 - Full benchmark on self-hosted LLMs, then calibration (AI share per year).
