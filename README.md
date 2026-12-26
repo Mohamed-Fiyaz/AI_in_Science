@@ -129,7 +129,7 @@ python scripts/build_corpus.py configs/pilot.yaml        # sample 56 papers, 202
 python scripts/fetch_fulltext.py --corpus pilot          # download and clean their full texts
 python scripts/run_intervention.py --corpus pilot        # AI conditions on pre-ChatGPT abstracts
 python scripts/pilot_report.py --corpus pilot            # metrics, figures, summary tables
-python scripts/view_interventions.py --corpus pilot      # export AI versions, then open reports/interventions.html
+python scripts/view_interventions.py --corpus pilot      # export AI versions, then open reports/interventions.html?corpus=pilot
 ```
 
 ### Reproduce the main-corpus analysis (RQ1)

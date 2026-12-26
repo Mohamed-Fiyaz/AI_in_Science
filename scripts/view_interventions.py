@@ -1,13 +1,17 @@
 """Export the AI-intervention outputs for the interactive viewer.
 
-    .venv/bin/python scripts/view_interventions.py --corpus pilot
-    open reports/interventions.html            # add ?corpus=<name> for another corpus
+    .venv/bin/python scripts/view_interventions.py --corpus benchmark
+    open reports/interventions.html            # add ?corpus=pilot for the pilot
 
 The viewer (reports/interventions.html) is a fixed page that renders everything in
 the browser from a data file this script writes: data/processed/<corpus>_interventions.js.
 For each pre-ChatGPT abstract it holds the original, every AI version (with model,
-served version and, for generate, the extracted facts) and, when the pilot report
-has been run, each version's metric changes against the original.
+served version and, for generate, the extracted facts) and each version's metric
+changes against the original, read from data/processed/<corpus>_metrics.parquet
+(written by scripts/pilot_report.py or scripts/benchmark_report.py).
+
+Outputs are read from data/interim/intervention/<corpus>.jsonl or, for runs with one
+file per model, <corpus>-*.jsonl.
 
 The data file contains paper abstracts, so it lives in data/ (git-ignored) and is
 not published; the page itself contains no data.
@@ -28,7 +32,10 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from run_intervention import select_base  # noqa: E402
 
-from aiscience.intervention.runner import CONDITIONS, load_outputs  # noqa: E402
+from aiscience.analysis.benchmark import combine_outputs  # noqa: E402
+
+# Display order; conditions without outputs in a corpus are left out.
+CONDITIONS = ("proofread", "rewrite", "rewrite_avoid", "generate")
 
 # Metric changes shown per AI version: column -> label (see docs/metrics.md).
 DELTAS = {
@@ -37,6 +44,7 @@ DELTAS = {
     "flesch_kincaid_grade": "FK grade",
     "passive_rate": "passive share",
     "sent_len_mean": "sentence length",
+    "derived_marker_rate": "derived AI words / 1k",
 }
 
 
@@ -47,16 +55,27 @@ def metric_deltas(corpus: str) -> dict[tuple[str, str, str], dict[str, float]]:
         return {}
     m = pd.read_parquet(path)
     m = m[m["level"] == "abstract"]
-    orig = m[m["condition"] == "original"].set_index("orig_id")[list(DELTAS)]
+    cols = [c for c in DELTAS if c in m]
+    orig = m[m["condition"] == "original"].set_index("orig_id")[cols]
     ai = m[m["condition"] != "original"]
     out = {}
     for r in ai.itertuples():
         if r.orig_id in orig.index:
             base = orig.loc[r.orig_id]
             out[(r.orig_id, r.model, r.condition)] = {
-                k: round(float(getattr(r, k) - base[k]), 4) for k in DELTAS
+                k: round(float(getattr(r, k) - base[k]), 4) for k in cols
             }
     return out
+
+
+def output_files(corpus: str) -> list[Path]:
+    """The corpus's output file, or its per-model files (<corpus>-<model>.jsonl)."""
+    folder = ROOT / "data" / "interim" / "intervention"
+    single = folder / f"{corpus}.jsonl"
+    files = [single] if single.exists() else sorted(folder.glob(f"{corpus}-*.jsonl"))
+    if not files:
+        raise SystemExit(f"No outputs for corpus {corpus!r} in {folder.relative_to(ROOT)}")
+    return files
 
 
 def _str(value) -> str | None:
@@ -66,7 +85,7 @@ def _str(value) -> str | None:
 def build(corpus_name: str, seed: int) -> dict:
     corpus = pd.read_parquet(ROOT / "data" / "processed" / f"{corpus_name}_corpus.parquet")
     base = select_base(corpus, None, seed)
-    outputs = load_outputs(ROOT / "data" / "interim" / "intervention" / f"{corpus_name}.jsonl")
+    outputs = combine_outputs(pd.read_json(p, lines=True) for p in output_files(corpus_name))
     outputs = outputs[outputs["orig_id"].isin(base["id"])]
     deltas = metric_deltas(corpus_name)
 
@@ -83,7 +102,8 @@ def build(corpus_name: str, seed: int) -> dict:
                 "text": o.text,
                 "facts": _str(getattr(o, "facts", None)),
                 "timestamp": _str(getattr(o, "timestamp", None)),
-                "deltas": deltas.get((o.orig_id, served, o.condition)),
+                "deltas": deltas.get((o.orig_id, served, o.condition))
+                or deltas.get((o.orig_id, o.model, o.condition)),
             }
         )
     papers = [
@@ -94,7 +114,7 @@ def build(corpus_name: str, seed: int) -> dict:
     return {
         "corpus": corpus_name,
         "generated": datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
-        "conditions": list(CONDITIONS),
+        "conditions": [c for c in CONDITIONS if c in set(outputs["condition"])],
         "models": sorted(outputs["model"].unique().tolist()),
         "delta_labels": DELTAS,
         "papers": papers,
@@ -104,7 +124,7 @@ def build(corpus_name: str, seed: int) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--corpus", default="pilot")
+    parser.add_argument("--corpus", default="benchmark")
     parser.add_argument("--seed", type=int, default=2026)
     args = parser.parse_args()
 
@@ -118,7 +138,7 @@ def main() -> None:
     print(
         f"{len(data['versions'])} AI versions of {len(data['papers'])} abstracts -> "
         f"{out.relative_to(ROOT)}\nOpen reports/interventions.html"
-        + ("" if args.corpus == "pilot" else f"?corpus={args.corpus}")
+        + ("" if args.corpus == "benchmark" else f"?corpus={args.corpus}")
     )
 
 

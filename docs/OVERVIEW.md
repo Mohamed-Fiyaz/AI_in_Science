@@ -68,11 +68,11 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `scripts/build_corpus.py` | Samples the corpus described by a config; writes the corpus Parquet and the ID manifest |
 | `scripts/fetch_fulltext.py` | Fetches and cleans full texts for a corpus; writes section table + status manifest |
 | `scripts/run_intervention.py` | Runs the AI conditions on balanced pre-ChatGPT abstracts. `--only groq`, `--list-groq-models`, `--list-gemini-models` |
-| `scripts/view_interventions.py` | Exports the AI outputs (with each version's metric changes) to `data/processed/<corpus>_interventions.js` for the viewer `reports/interventions.html`. The data file stays local (it contains paper abstracts). |
-| `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
+| `scripts/view_interventions.py` | Exports the AI outputs (with each version's metric changes) to `data/processed/<corpus>_interventions.js` for the viewer `reports/interventions.html`. Default corpus `benchmark` (reads the per-model files `benchmark-*.jsonl`); `--corpus pilot` for the pilot. The data file stays local (it contains paper abstracts). |
+| `reports/interventions.html` | Interactive viewer, no data inside: loads the exported file and shows each base abstract next to all its AI versions, with a corpus switch (benchmark / pilot) and filters (search, domain, condition, model), word-level differences for proofread/rewrite, the facts used for generate, and metric-change chips. Open it directly in a browser. |
 | `scripts/compute_metrics.py` | Main corpus: every metric at three text levels (about 7 min) → `data/processed/main_metrics.parquet`, `main_embeddings.npz`. Adds `derived_marker_rate` once `reports/benchmark_markers.csv` exists |
 | `scripts/longitudinal_report.py` | RQ1 report from those metrics: yearly values in real units, effect sizes, significance tests → `reports/main_longitudinal.md`, `reports/figures/main_*.png` |
-| `scripts/benchmark_report.py` | RQ2 report from the benchmark outputs: sanity checks, key metrics original → AI per model and condition (δ, Wilcoxon + Holm), direction check against RQ1, marker words named / not named in the prompt, derived word list → `reports/benchmark.md`, `reports/benchmark_markers.csv` |
+| `scripts/benchmark_report.py` | RQ2 report from the benchmark outputs: sanity checks, key metrics original → AI per model and condition (δ, Wilcoxon + Holm), direction check against RQ1, marker words named / not named in the prompt, derived word list → `reports/benchmark.md`, `reports/benchmark_markers.csv`; per-text metrics (originals and AI versions) → `data/processed/benchmark_metrics.parquet` |
 | `scripts/pilot_report.py` | Computes all metrics at three text levels and writes figures + `reports/pilot_summary.md` |
 | `scripts/check_markers.py` | Diagnostic: marker-word rate in a larger independent sample of CS abstracts per year |
 | `configs/pilot.yaml` | Pilot sampling: seed, years 2020–2026, categories / MeSH terms, filters |
@@ -94,6 +94,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `data/processed/<corpus>_fulltext.parquet` (`pilot`, `main`) | paper section | `id, section_idx, section_title, section_type, n_words, text` |
 | `data/interim/intervention/pilot.jsonl`, `benchmark-<model>.jsonl` | AI output | `orig_id, condition, provider, model, model_version, prompt_id, facts (generate), text, stop_reason, tokens, request_id, timestamp` (failed calls carry `error`) |
 | `data/processed/pilot_metrics.parquet` | text × level | `id, orig_id, domain, year, condition, model, post_chatgpt, level` + every metric column |
+| `data/processed/benchmark_metrics.parquet` | text (abstracts only) | `id, orig_id, domain, year, condition, model, level` + the key metrics, `marker_named`, `marker_unnamed`, `derived_marker_rate`; originals have model `human` |
 | `data/processed/main_metrics.parquet`, `main_embeddings.npz` | text × level | `id, domain, category, year, v1_date, post_chatgpt, level` + every metric column; unit embeddings per level |
 
 `level` is `abstract`, `fulltext` (all prose sections) or `intro` (introduction-type sections). `condition` is `original` for human texts, or one of `proofread / rewrite / generate`.

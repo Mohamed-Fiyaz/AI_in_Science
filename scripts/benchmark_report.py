@@ -66,6 +66,44 @@ def features(texts: pd.Series, named: tuple[str, ...], derived: dict[str, set]) 
     return table
 
 
+def save_text_metrics(
+    orig: pd.DataFrame, out: pd.DataFrame, f_orig: pd.DataFrame, f_out: pd.DataFrame
+) -> Path:
+    """One row per text (originals and AI versions) in the layout of <corpus>_metrics.parquet.
+
+    Read by the viewer (scripts/view_interventions.py) for the per-version metric changes.
+    It lives in data/ (not committed) like the other per-paper tables.
+    """
+    cols = [*KEY_METRICS, "marker_named", "marker_unnamed"]
+
+    def table(f: pd.DataFrame) -> pd.DataFrame:
+        t = f[cols].copy()
+        t["derived_marker_rate"] = f.filter(like="derived_").sum(axis=1)
+        return t.reset_index(drop=True)
+
+    originals = pd.DataFrame({
+        "id": orig.index, "orig_id": orig.index, "domain": orig["domain"].to_numpy(),
+        "year": orig["year"].to_numpy(), "condition": "original", "model": "human",
+    })  # fmt: skip
+    versions = pd.DataFrame({
+        "id": out["orig_id"] + "|" + out["model"] + "|" + out["condition"],
+        "orig_id": out["orig_id"], "domain": orig.loc[out["orig_id"], "domain"].to_numpy(),
+        "year": orig.loc[out["orig_id"], "year"].to_numpy(), "condition": out["condition"],
+        "model": out["model"],
+    })  # fmt: skip
+    rows_ = pd.concat(
+        [
+            pd.concat([originals, table(f_orig.loc[orig.index])], axis=1),
+            pd.concat([versions, table(f_out.loc[out.index])], axis=1),
+        ],
+        ignore_index=True,
+    )
+    rows_["level"] = "abstract"
+    path = ROOT / "data" / "processed" / "benchmark_metrics.parquet"
+    rows_.to_parquet(path, index=False)
+    return path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--inputs", nargs="+", type=Path)
@@ -118,6 +156,7 @@ def main() -> None:
     emb_o = pd.DataFrame(semantic.embed(orig["abstract"].tolist()), index=orig.index)
     emb_x = semantic.embed(out["text"].tolist())
     out["similarity"] = semantic.rowwise_similarity(emb_x, emb_o.loc[out["orig_id"]].to_numpy())
+    save_text_metrics(orig, out, f_orig, f_out)
 
     # 3. Paired tests: each output against its own original, Holm over all key tests.
     tests = []

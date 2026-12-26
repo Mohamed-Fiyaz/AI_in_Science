@@ -9,8 +9,8 @@
   it loads ../data/processed/<corpus>_interventions.js, which
   scripts/view_interventions.py writes locally (the data folder is not committed).
 
-    .venv/bin/python scripts/view_interventions.py --corpus pilot
-    open reports/interventions.html              (or ...interventions.html?corpus=<name>)
+    .venv/bin/python scripts/view_interventions.py --corpus benchmark
+    open reports/interventions.html              (or ...interventions.html?corpus=pilot)
 -->
 <style>
   :root {
@@ -68,6 +68,10 @@
   <h1>AI interventions on pre-ChatGPT abstracts</h1>
   <div class="sub" id="summary">Loading…</div>
   <div class="controls" id="controls" hidden>
+    <label>Corpus <select id="corpus">
+      <option value="benchmark">benchmark (held out)</option>
+      <option value="pilot">pilot</option>
+    </select></label>
     <input type="search" id="q" placeholder="Search title, ID or text…" aria-label="Search">
     <label>Domain <select id="domain"><option value="">all</option></select></label>
     <fieldset id="conds"><legend>Conditions</legend></fieldset>
@@ -85,10 +89,17 @@ const PALETTE = ["#257de0", "#f47230", "#00b894", "#7b61c9", "#8a8a8a"];
 const NOTES = {
   proofread: "fix errors only; marks show every change",
   rewrite: "improve clarity and flow; marks show changes",
+  rewrite_avoid: "rewrite while avoiding 14 named \u201cAI words\u201d; marks show changes",
   generate: "written from the title and extracted facts only, without seeing the abstract",
 };
 
-const corpus = new URLSearchParams(location.search).get("corpus") || "pilot";
+const corpus = new URLSearchParams(location.search).get("corpus") || "benchmark";
+const corpusSel = document.getElementById("corpus");
+if (![...corpusSel.options].some(o => o.value === corpus)) corpusSel.append(new Option(corpus, corpus));
+corpusSel.value = corpus;
+corpusSel.addEventListener("change", () => {
+  location.search = corpusSel.value === "benchmark" ? "" : "?corpus=" + corpusSel.value;
+});
 const script = document.createElement("script");
 script.src = `../data/processed/${encodeURIComponent(corpus)}_interventions.js`;
 script.onload = () => window.INTERVENTIONS ? start(window.INTERVENTIONS) : fail();
@@ -102,6 +113,7 @@ function fail() {
     el("code", null, `.venv/bin/python scripts/view_interventions.py --corpus ${corpus}`),
     " and reload this page.");
   document.getElementById("list").append(box);
+  document.getElementById("controls").hidden = false;  // keep the corpus switch usable
 }
 
 function el(tag, cls, text) {
@@ -235,7 +247,9 @@ function start(data) {
           const head = el("div", "vhead");
           const dot = el("span", "dot"); dot.style.background = colour[m];
           head.append(dot, m);
-          if (v && v.served !== m) head.append(el("span", "served", `served: ${v.served}`));
+          // Served version, e.g. "org/model@<commit> (vLLM ...)": shorten the commit hash.
+          if (v && v.served !== m) head.append(el("span", "served",
+            `served: ${v.served.replace(/@([0-9a-f]{7})[0-9a-f]+/, "@$1")}`));
           if (v && v.requested !== m) head.append(el("span", "served", `requested as ${v.requested}`));
           box.append(head);
           if (!v) { box.append(el("div", "missing", "not processed yet")); grid.append(box); continue; }
