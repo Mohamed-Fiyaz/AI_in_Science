@@ -24,7 +24,12 @@ import yaml
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
-from aiscience.analysis.benchmark import combine_outputs, derive_markers, direction_agreement
+from aiscience.analysis.benchmark import (
+    combine_outputs,
+    derive_markers,
+    direction_agreement,
+    drop_non_answers,
+)
 from aiscience.analysis.figures import INK, INK_2, clean_axes, model_styles
 from aiscience.analysis.markdown import num, rows, signed
 from aiscience.analysis.stats import bootstrap_ci, cliffs_delta, holm, wilcoxon_p
@@ -178,11 +183,13 @@ def main() -> None:
     corpus = pd.read_parquet(ROOT / "data" / "processed" / "benchmark_corpus.parquet")
     corpus = corpus[corpus["last_date"] < pd.Timestamp(CHATGPT_RELEASE)].set_index("id")
     out = out[out["orig_id"].isin(corpus.index)].reset_index(drop=True)
+    out, dropped = drop_non_answers(out, corpus["abstract"])
     orig = corpus.loc[sorted(out["orig_id"].unique())]
     models = sorted(out["model"].unique())
     cfg = yaml.safe_load(args.config.read_text())
     named = named_stems(" ".join(cfg["conditions"]["rewrite_avoid"]))
-    print(f"{len(out)} outputs, {len(orig)} originals, models: {', '.join(models)}")
+    print(f"{len(out)} outputs ({len(dropped)} non-answers left out), {len(orig)} originals, "
+          f"models: {', '.join(models)}")
 
     # 1. Word list derived from rewrite + generate, without words the prompts contain.
     learn = out[out["condition"].isin(DERIVE_FROM)]
@@ -270,6 +277,13 @@ def main() -> None:
         "are still in the text.",
         "",
     ]
+    if len(dropped):
+        md += [f"**Left out: {len(dropped)} non-answer(s)**, shorter than a fifth of the "
+               "original: the model replied with a comment instead of the abstract. They are "
+               "not versions of the text, so they are in no table or figure.", ""]
+        md += rows(["Model", "Condition", "Abstract", "Reply"],
+                   [[short(r.model), r.condition, f"`{r.orig_id}`", f'"{r.text}"']
+                    for r in dropped.itertuples()])  # fmt: skip
     sanity = out.groupby(["model", "condition"])[
         ["length_ratio", "edit_ratio", "similarity", "number_recall"]
     ].mean()

@@ -57,7 +57,7 @@ Every API response is cached under `data/raw/`, so re-running costs no requests.
 | `intervention/providers.py` | Thin wrappers for Groq (gpt-oss-120b, Qwen) and Google Gemini that return text plus provenance (served model version, tokens, request ID) | `call_groq`, `call_google` |
 | `intervention/runner.py` | Applies the conditions (proofread / rewrite / generate, two-step: extract facts, then write from title + facts; plus `rewrite_avoid` in the full benchmark) to each abstract. Picks a prompt variant per abstract by stable hash, strips leftover labels from outputs, limits a model to a fixed subset if its quota is small. Appends JSONL, resumes and retries failures, throttles for free tiers | `run`, `run_one`, `choose_template`, `load_outputs` |
 | `analysis/stats.py` | Bootstrap confidence intervals, Cliff's δ effect size, Mann–Whitney and Wilcoxon signed-rank tests, Holm correction | `bootstrap_ci`, `cliffs_delta`, `mann_whitney_p`, `wilcoxon_p`, `holm` |
-| `analysis/benchmark.py` | Merges the benchmark's per-model output files, derives a word list from AI versions vs. originals, counts models that move a metric like the real papers | `combine_outputs`, `derive_markers`, `direction_agreement` |
+| `analysis/benchmark.py` | Merges the benchmark's per-model output files, sets aside non-answers (a comment instead of the abstract), derives a word list from AI versions vs. originals, counts models that move a metric like the real papers | `combine_outputs`, `drop_non_answers`, `derive_markers`, `direction_agreement` |
 | `analysis/figures.py` | Shared figure style: fixed colour-blind-checked colours, model markers, recessive axes | `model_styles`, `clean_axes`, `DOMAIN_COLORS` |
 | `analysis/markdown.py` | Table and number formatting shared by the Markdown reports | `rows`, `num`, `signed`, `p_text`, `size` |
 | `analysis/calibration.py` | Composite AI score: per-domain z-scores against human texts, logistic regression, grouped cross-validation folds, Youden threshold with error rates, mixture estimate on the score, bootstrap CI | `fit_standardiser`, `standardise`, `fit_score_model`, `grouped_folds`, `youden_threshold`, `rates`, `score_mixture_alpha`, `bootstrap` |
@@ -140,7 +140,7 @@ Change of each metric between an original pre-ChatGPT abstract and its AI versio
 
 ### `pilot_preservation.png`
 Cosine similarity of each AI version to its original (content preservation).
-- **Currently:** proofread ≈ 0.998 > rewrite ≈ 0.95–0.97 > generate ≈ 0.85–0.89. The three conditions form the intended ladder of intervention strength.
+- **Currently:** proofread ≈ 0.996–0.998 > rewrite ≈ 0.95–0.97 > generate ≈ 0.85–0.89. The three conditions form the intended ladder of intervention strength.
 
 ![](../reports/figures/pilot_preservation.png)
 

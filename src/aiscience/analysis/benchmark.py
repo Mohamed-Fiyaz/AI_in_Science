@@ -38,6 +38,23 @@ def combine_outputs(frames: Iterable[pd.DataFrame]) -> pd.DataFrame:
     )
 
 
+def drop_non_answers(
+    outputs: pd.DataFrame, originals: Mapping[str, str], min_ratio: float = 0.2
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split outputs into real versions of the abstract and non-answers.
+
+    A model sometimes replies with a comment instead of the text (e.g. "No errors."
+    for a proofread). Such a reply is not a version of the abstract, and its metrics
+    would be meaningless, so outputs shorter than ``min_ratio`` times their original
+    (in words) are set aside. The shortest real versions in the benchmark are about a
+    third of the original's length. Returns ``(kept, dropped)``.
+    """
+    n_words = outputs["text"].str.split().str.len()
+    n_orig = outputs["orig_id"].map(lambda i: len(originals[i].split()))
+    bad = n_words < min_ratio * n_orig
+    return outputs[~bad].reset_index(drop=True), outputs[bad].reset_index(drop=True)
+
+
 def _doc_freq(texts: Sequence[str], min_len: int) -> tuple[Counter, int]:
     """In how many texts each word occurs (alphabetic words of ``min_len``+ letters)."""
     counts = Counter(

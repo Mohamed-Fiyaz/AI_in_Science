@@ -32,7 +32,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from run_intervention import select_base  # noqa: E402
 
-from aiscience.analysis.benchmark import combine_outputs  # noqa: E402
+from aiscience.analysis.benchmark import combine_outputs, drop_non_answers  # noqa: E402
 
 # Display order; conditions without outputs in a corpus are left out.
 CONDITIONS = ("proofread", "rewrite", "rewrite_avoid", "generate")
@@ -87,6 +87,9 @@ def build(corpus_name: str, seed: int) -> dict:
     base = select_base(corpus, None, seed)
     outputs = combine_outputs(pd.read_json(p, lines=True) for p in output_files(corpus_name))
     outputs = outputs[outputs["orig_id"].isin(base["id"])]
+    outputs, dropped = drop_non_answers(outputs, base.set_index("id")["abstract"])
+    if len(dropped):
+        print(f"left out {len(dropped)} non-answer(s), e.g. {dropped['text'].iloc[0]!r}")
     deltas = metric_deltas(corpus_name)
 
     versions = []

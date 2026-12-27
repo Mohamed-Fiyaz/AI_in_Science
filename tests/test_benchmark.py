@@ -5,7 +5,12 @@ import math
 import pandas as pd
 import pytest
 
-from aiscience.analysis.benchmark import combine_outputs, derive_markers, direction_agreement
+from aiscience.analysis.benchmark import (
+    combine_outputs,
+    derive_markers,
+    direction_agreement,
+    drop_non_answers,
+)
 from aiscience.analysis.stats import wilcoxon_p
 from aiscience.metrics.statistical import named_stems, tokenize, word_rate
 
@@ -56,3 +61,13 @@ def test_derive_markers_needs_several_models_and_skips_prompt_words():
 
 def test_direction_agreement_counts_models_with_the_same_sign():
     assert direction_agreement(pd.Series([0.2, -0.1, 0.4, float("nan")]), 0.3) == (2, 3)
+
+
+def test_drop_non_answers_sets_aside_comments_instead_of_texts():
+    originals = {"a": " ".join(["word"] * 100)}
+    out = pd.DataFrame(
+        {"orig_id": ["a", "a", "a"], "text": ["No errors.", " ".join(["w"] * 35), "x " * 100]}
+    )
+    kept, dropped = drop_non_answers(out, originals)
+    assert dropped["text"].tolist() == ["No errors."]
+    assert len(kept) == 2
