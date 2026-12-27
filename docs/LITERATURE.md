@@ -29,7 +29,7 @@ For each paper: the data it used, how it measured AI influence, and what this pr
 - **Data:** two parallel corpora (12,000 human texts each, six genres incl. academic writing): an LLM continues the first 500 words of a human text and its continuation is compared with the human's second 500 words. GPT-4o, GPT-4o Mini and four Llama 3 variants (8B/70B, base/instruct).
 - **Method:** Douglas Biber's 66 lexical, grammatical and rhetorical features; paired Wilcoxon tests with Bonferroni correction; random-forest classification.
 - **Findings:** instruction-tuned models use present participial clauses at 2–5× the human rate, nominalisations 1.5–2×, phrasal coordination about 2×, and fewer agentless passives (GPT-4o about 0.5×). Larger models show the same differences as smaller ones; instruction tuning, not size, causes them.
-- **Adopted:** ✔ participial clauses, agentless passive, phrasal coordination, downtoners (`linguistic.py`), ✔ nominalisation (already in), ◻ paired tests with multiple-testing correction for the benchmark (each AI version is paired with its original). **Pilot check:** participial clauses 8.4 → 16.7 per 1k words (original → generate), agentless passive 0.28 → 0.13: the same directions.
+- **Adopted:** ✔ participial clauses, agentless passive, phrasal coordination, downtoners (`linguistic.py`), ✔ nominalisation (already in), ◻ paired tests with multiple-testing correction for the benchmark (each AI version is paired with its original). **Pilot check:** participial clauses 8.4 → 17.0 per 1k words (original → generate), agentless passive 0.28 → 0.12: the same directions.
 
 ## Elazar & Antoniak (2026). *LLM-generated or human-written? Comparing review and non-review papers on arXiv.* Findings of EMNLP.
 

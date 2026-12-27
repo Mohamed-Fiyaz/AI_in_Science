@@ -3,13 +3,15 @@
 The pilot (4 CS abstracts per year) showed no marker words at all in 2026. This
 draws a bigger, independent sample (different seed, cached arXiv calls) to tell
 sampling noise from a real change, and lists which stems match each year.
-Nothing here feeds the pilot corpus.
+Nothing here feeds the pilot corpus. The last sampled day is fixed (``--until``):
+for the unfinished year 2026 a later end date draws other days and other papers.
 
     .venv/bin/python scripts/check_markers.py --per-category 20 --years 2022 2024 2025 2026
 """
 
 import argparse
 from collections import Counter
+from datetime import date
 
 import numpy as np
 import pandas as pd
@@ -25,12 +27,15 @@ def main() -> None:
     parser.add_argument("--years", nargs="+", type=int, default=[2022, 2024, 2025, 2026])
     parser.add_argument("--per-category", type=int, default=20)
     parser.add_argument("--seed", type=int, default=7)  # differs from the pilot seed
+    parser.add_argument("--until", type=date.fromisoformat, default=date(2026, 12, 11),
+                        help="last day sampled (the date of the run in docs/metrics.md §6)")
     args = parser.parse_args()
 
     rows = []
     for year in args.years:
         for cat in args.categories:
-            df = arxiv.sample(cat, year, args.per_category, args.seed, max_days_tried=120)
+            df = arxiv.sample(cat, year, args.per_category, args.seed, max_days_tried=120,
+                               until=args.until)
             for text in df["abstract"]:
                 tokens = tokenize(text)
                 hits = [next(s for s in MARKER_STEMS if t.startswith(s)) for t in tokens

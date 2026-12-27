@@ -74,7 +74,7 @@ The pilot showed what to change before collecting the full corpus:
 | Reading grade (Flesch–Kincaid) | 12.9 → 13.9 | 13.6 → 14.0 |
 | Share of passive sentences | 28.7% → 23.1% | 47.0% → 44.5% |
 
-All eight changes are significant after Holm correction; effects are medium in CS, mostly small in biomedicine, where the shift also starts later. Sentence length and the noun/verb ratio did not change significantly. No key metric moved significantly between 2020 and 2022, although passive voice was already drifting down. CS marker words fall back in 2026 while lexical diversity keeps rising, so vocabulary lists alone would suggest a decline. These are changes over time, not yet an estimate of AI use: that needs the full benchmark.
+All eight changes are significant after Holm correction; effects are medium in CS, mostly small in biomedicine, where the shift also starts later. Sentence length and the noun/verb ratio did not change significantly. No key metric moved significantly between 2020 and 2022, although passive voice was already drifting down. CS marker words fall back in 2026 while lexical diversity keeps rising, so vocabulary lists alone would suggest a decline. These are changes over time, not an estimate of AI use: that estimate comes from the benchmark calibration ([`reports/calibration.md`](reports/calibration.md)).
 
 ![Yearly mean of six metrics in full papers, 2020–2026](reports/figures/main_yearly_fulltext.png)
 

@@ -26,7 +26,7 @@ Columns: what it measures · how it is computed · expected direction under AI a
 | **Excess frequency** | Observed word frequency in year *t* minus the frequency extrapolated from the 2020–2022 trend (Kobak et al. method) | > 0 for marker words after 2023 | Needs a large corpus. Run it on the full corpus, not in the pilot |
 | **Lexical diversity** | MATTR (window 50) and MTLD | ↓ (more repetitive) or ↑ (more "sophisticated" synonyms); test both | Plain TTR depends on length. Do not use it |
 | **Unigram divergence** | Jensen–Shannon divergence of the group's word distribution from the 2020 (human) reference | ↑ after 2023 | Topic drift also raises JSD, so compare within topics |
-| **Copula rate** (`is_are_rate`) | Occurrences of *is* and *are* per 1k tokens | ↓ (Geng & Trotta 2024, 2025) | A common-word signal: harder for authors to avoid than publicised marker words. Pilot benchmark: 16.7 (original) → 9.7 (rewrite) → 5.3 (generate) |
+| **Copula rate** (`is_are_rate`) | Occurrences of *is* and *are* per 1k tokens | ↓ (Geng & Trotta 2024, 2025) | A common-word signal: harder for authors to avoid than publicised marker words. Pilot benchmark: 16.7 (original) → 9.4 (rewrite) → 5.4 (generate) |
 | **Excess vocabulary** (`document_frequencies`, `excess_frequency`) | Kobak et al. (2025): share of texts per year containing each word, smoothed (a+1)/(b+1); counterfactual q = p₋₂ + 2·max(p₋₂ − p₋₃, 0) from two pre-ChatGPT base years; excess gap δ = p − q, ratio r = p/q | δ > 0 for style words after 2023 | Needs thousands of texts per year: run on full texts or a large abstract-only sample, not on 100 abstracts. Its output is the data-driven marker list |
 | **Perplexity** *(optional, not in the pilot)* | Mean token log-likelihood under a small fixed reference LM (e.g. GPT-2 or Qwen-0.5B) | ↓ (LLM text is more predictable) | Model choice affects the score. Fix one model for the whole study |
 
@@ -50,7 +50,7 @@ Columns: what it measures · how it is computed · expected direction under AI a
 | Metric | Computation | Pilot (proofread / rewrite / generate) |
 |---|---|---|
 | **Edit ratio** | (characters deleted + characters added) / original length (Park et al. 2026); measures editing volume, where edit distance counts minimum operations | 0.015 / 0.51 / 1.46 |
-| **Number recall** | Share of the original's numbers that appear in the output: a factual-preservation check | 0.97 / 0.84 / 0.66 |
+| **Number recall** | Share of the original's numbers that appear in the output: a factual-preservation check | 0.97 / 0.83 / 0.63 |
 
 Rewrite lost about 1 in 6 numbers although the prompt said to keep every number. The full benchmark checks why (reformatting such as "95 %" → "95%", or real loss).
 
@@ -64,8 +64,8 @@ Embedding models: `sentence-transformers/all-MiniLM-L6-v2` (22M parameters, pilo
 | **Content preservation** *(benchmark only)* | Cosine similarity of the intervention output to the original abstract | proofread > rewrite > generate | Sanity check that the conditions differ as intended |
 | **Within-topic dispersion** | Mean pairwise cosine distance among abstracts of the same topic and year | ↓ over time = **convergence** | Sensitive to sample size. Subsample to equal *n* per cell |
 | **Distance to human centroid** | Cosine distance to the 2020 same-topic centroid | ↑ after 2023 | Topic drift is a confound. Use the topic-stratified sample |
-| **Local coherence** (per text) | Mean and std of cosine similarity between consecutive sentences (`local_coherence`, `sentence_features`) | Mean ↑, std ↓ (smoother text) | Pilot: no effect for proofread or rewrite; generate is *less* coherent (MiniLM 0.46 → 0.43). Exploratory |
-| **Semantic spread** (per text) | Mean cosine distance of a text's sentences to its own centroid (`semantic_spread`) | ↓ (one idea restated) | Pilot: rewrite slightly lower (0.287 → 0.272), generate higher. Exploratory |
+| **Local coherence** (per text) | Mean and std of cosine similarity between consecutive sentences (`local_coherence`, `sentence_features`) | Mean ↑, std ↓ (smoother text) | Pilot: no effect for proofread or rewrite; generate is *less* coherent (MiniLM 0.46 → 0.42). Exploratory |
+| **Semantic spread** (per text) | Mean cosine distance of a text's sentences to its own centroid (`semantic_spread`) | ↓ (one idea restated) | Pilot: rewrite slightly lower (0.287 → 0.271), generate higher. Exploratory |
 | **Vendi score** (group) | exp(entropy of the eigenvalues of K/n), K = cosine similarity matrix (Friedman & Dieng 2023): the effective number of distinct texts | ↓ (homogenisation) | Compare groups of equal *n* (or report Vendi / n). Notices clusters that mean pairwise distance misses. Pilot: generate less diverse with MiniLM (0.77 → 0.72 per text), not with Qwen3 |
 | **Nearest-neighbour similarity** (per text) | Mean cosine similarity to the *k* = 5 most similar texts of the same subdomain and year (`knn_similarity`) | ↑ (typicality) | Needs the topic-stratified sample |
 | **Abstract–body similarity** (per paper) | Cosine similarity between a paper's abstract and its full-text embedding | Open question: an abstract generated from the paper may sit closer to it | Uses `rowwise_similarity`; full-text level only |
@@ -96,7 +96,7 @@ Implemented in `analysis/calibration.py` and `scripts/calibrate.py` (26.12.). Ev
 
 - **Marker words carry topic confounds.** In the pilot, 2 of the 17 matches in 2025 came from topic terms, not style: *enhancement* in a speech-enhancement paper, and *comprehensive* in a paper title. The `v0` list stays frozen for comparability. The full benchmark derives a data-driven list from the benchmark (words whose frequency rises from original to AI output), and the full analysis compares within topics.
 - The embedding space separates the two domains along the first principal component, so the semantic metrics capture topic as intended. Convergence must therefore be measured *within* domain and topic.
-- **Marker words fall back in 2026 (CS).** The pilot's 2026 CS abstracts had no marker words at all. A larger independent sample (`scripts/check_markers.py`, 40 CS abstracts per year from cs.CL + cs.LG, seed 7) confirms a real drop, not 4-paper noise:
+- **Marker words fall back in 2026 (CS).** The pilot's 2026 CS abstracts had no marker words at all. A larger independent sample (`scripts/check_markers.py`, 40 CS abstracts per year from cs.CL + cs.LG, seed 7, days up to 11.12.2026) also shows a drop:
 
   | year | n | rate / 1k tokens [95% bootstrap CI] | share with ≥1 marker | top stems |
   |---|---|---|---|---|
@@ -104,6 +104,8 @@ Implemented in `analysis/calibration.py` and `scripts/calibrate.py` (26.12.). Ev
   | 2024 | 40 | 4.51 [2.61, 6.68] | 48% | enhanc, leverag, comprehensive |
   | 2025 | 40 | 4.83 [2.83, 7.19] | 48% | leverag, enhanc, comprehensive |
   | 2026 | 40 | 0.86 [0.29, 1.58] | 15% | enhanc, leverag, multifaceted |
+
+  The 2026 value of this small check depends on which days are drawn: with end dates between 06.12. and 27.12. it ranges from 0.86 to 2.28 per 1k tokens (15–30 % of abstracts with a marker), so the size of the drop is not reliable at n = 40. The main corpus (102 CS abstracts per year, fixed end date) confirms the direction: fixed-list markers 6.01 (2025) → 2.34 (2026) per 1,000 words in CS abstracts, 3.42 → 1.53 in full papers (`reports/main_longitudinal.md` §2b).
 
   This is consistent with human–LLM coevolution: authors avoid words once they are publicised, and newer models write differently (Geng & Trotta 2025). A frozen list can therefore show a false *decline* in AI use. Consequences: (1) the marker rate is never used alone; the linguistic and semantic metrics carry the 2026 estimate. (2) the full benchmark derives a data-driven marker list from the benchmark outputs of the *current* models. (3) The longitudinal analysis reports the v0 list and the data-driven list side by side.
 
