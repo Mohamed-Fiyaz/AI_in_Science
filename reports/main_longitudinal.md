@@ -143,6 +143,47 @@ Mean cosine distance between papers of the same subdomain and year, averaged ove
 
 ![Convergence](figures/main_convergence.png)
 
+**Test.** Mean dispersion of the cells after ChatGPT minus before, in cosine distance. The p-value comes from shuffling the years of papers *within* their subdomain (2000 permutations), so a changing topic mix cannot cause the effect; Holm over the 6 tests. Placebo: 2022 vs. 2020, both before ChatGPT. Abstracts are embedded with two models (docs/metrics.md §3); the table and figure above use MiniLM.
+
+| Text | Embedding | Domain | Change after ChatGPT | Holm p | Placebo change | Holm p |
+|---|---|---|---|---|---|---|
+| abstracts | MiniLM | CS | −0.026 | 0.005 | −0.014 | 1.000 |
+| abstracts | MiniLM | Biomed | +0.001 | 1.000 | −0.005 | 1.000 |
+| abstracts | Qwen3-Embedding | CS | +0.016 | 0.026 | +0.008 | 1.000 |
+| abstracts | Qwen3-Embedding | Biomed | +0.028 | 0.003 | −0.000 | 1.000 |
+| full papers | MiniLM | CS | −0.020 | 0.087 | −0.011 | 1.000 |
+| full papers | MiniLM | Biomed | −0.004 | 1.000 | −0.002 | 1.000 |
+
+**Do the two embedding models agree (abstracts)?** No, for CS and Biomed: the models give different answers, so there is no robust evidence that these abstracts became more alike. Dispersion also reacts to how an embedding model weighs topic against wording, which is why the rule asks for two models.
+
+## 4b. Do abstracts move in the direction of AI editing?
+
+On the benchmark, every AI version is compared with its own original: the mean difference of their embeddings (rewrite and generate, all four models) is the *AI direction*. Because each pair has the same content, the topic cancels out and what is left is how AI editing changes an abstract. Every abstract of the corpus is then placed on this axis. The direction is learned on the benchmark only (abstracts only, because the benchmark has abstracts only), once per embedding model; the two models have their own units.
+
+**Check on the benchmark** (out-of-fold: 5-fold cross-validation, the versions of one abstract in the same fold). *Shift*: how far the AI versions lie along the axis beyond the originals. *AUC*: how often an AI version lies further along than an original (0.5 = chance).
+
+| Condition | MiniLM: shift | MiniLM: AUC | Qwen3-Embedding: shift | Qwen3-Embedding: AUC |
+|---|---|---|---|---|
+| proofread | +0.002 | 0.51 | +0.003 | 0.51 |
+| rewrite | +0.037 | 0.63 | +0.129 | 0.81 |
+| rewrite_avoid | +0.033 | 0.61 | +0.096 | 0.74 |
+| generate | +0.060 | 0.70 | +0.255 | 0.94 |
+
+Proofread does not move along the axis. Single abstracts overlap a lot, so the axis is used for group means, not to classify one abstract.
+
+**The corpus.** Change of the yearly mean along the axis since 2020–2022, in the units of the shifts above. δ and p: abstracts after vs. before ChatGPT (Mann–Whitney, Holm over all rows); placebo: 2022 vs. 2020.
+
+| Embedding | Domain | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | δ after vs. before | Holm p | Placebo δ | Holm p |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| MiniLM | CS | +0.002 | +0.003 | −0.000 | +0.007 | +0.011 | +0.044 | +0.051 | +0.22 | < 0.001 | +0.01 | 1.000 |
+| MiniLM | Biomed | −0.002 | +0.001 | +0.000 | +0.010 | +0.005 | +0.016 | +0.034 | +0.13 | 0.003 | +0.01 | 1.000 |
+| Qwen3-Embedding | CS | −0.014 | +0.004 | +0.010 | +0.047 | +0.111 | +0.140 | +0.053 | +0.40 | < 0.001 | +0.17 | 0.139 |
+| Qwen3-Embedding | Biomed | −0.002 | +0.005 | −0.004 | +0.012 | +0.060 | +0.093 | +0.067 | +0.32 | < 0.001 | −0.04 | 1.000 |
+
+![AI direction](figures/main_ai_direction.png)
+
+**How to read.** A rise after ChatGPT with a flat placebo means the abstracts change in the way AI editing changes a text. The size of the move is *not* an estimate of AI use. Both embedding models show the move after ChatGPT in both domains, so this result is robust. Not every placebo is zero (Qwen3-Embedding, CS: δ +0.17; not significant), so a small part of the move may have begun before ChatGPT. In CS the move exceeds what one AI rewrite of *every* abstract would cause, while the calibration finds only part of the abstracts AI-edited, so other change of the period contributes too (e.g. new topics within a subdomain that point the same way). From 2025 to 2026 the models differ (CS and Biomed): one keeps rising, the other falls back, so the 2026 value is not robust. The share of AI-edited abstracts comes from the calibration (`reports/calibration.md`).
+
 ## 5. All other metrics (exploratory)
 
 64 tests, Holm-corrected as their own family. Papers of one cell share neighbours, so the p-values of *similarity to 5 nearest papers* are somewhat too optimistic.

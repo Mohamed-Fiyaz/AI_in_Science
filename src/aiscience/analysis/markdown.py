@@ -18,9 +18,9 @@ def num(v: float) -> str:
     return f"{v:.3f}" if abs(v) < 1 else f"{v:.2f}" if abs(v) < 10 else f"{v:.1f}"
 
 
-def signed(v: float) -> str:
+def signed(v: float, digits: int = 2) -> str:
     """An effect size with its sign and a typographic minus."""
-    return "–" if math.isnan(v) else f"{v:+.2f}".replace("-", "−")
+    return "–" if math.isnan(v) else f"{v:+.{digits}f}".replace("-", "−")
 
 
 def p_text(p: float) -> str:

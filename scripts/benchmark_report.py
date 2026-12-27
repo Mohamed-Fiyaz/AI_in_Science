@@ -77,12 +77,18 @@ def features(texts: pd.Series, named: tuple[str, ...], derived: dict[str, set]) 
 
 
 def save_text_metrics(
-    orig: pd.DataFrame, out: pd.DataFrame, f_orig: pd.DataFrame, f_out: pd.DataFrame
+    orig: pd.DataFrame,
+    out: pd.DataFrame,
+    f_orig: pd.DataFrame,
+    f_out: pd.DataFrame,
+    embeddings: dict[str, tuple[np.ndarray, np.ndarray]],
 ) -> Path:
     """One row per text (originals and AI versions) in the layout of <corpus>_metrics.parquet.
 
-    Read by the viewer (scripts/view_interventions.py) for the per-version metric changes.
-    It lives in data/ (not committed) like the other per-paper tables.
+    Read by the viewer (scripts/view_interventions.py) for the per-version metric changes,
+    and by the longitudinal report (AI direction), which also reads the embeddings saved
+    alongside in benchmark_embeddings.npz (same row order; MiniLM and Qwen3-Embedding).
+    Both live in data/ (not committed) like the other per-paper tables.
     """
     cols = [*KEY_METRICS, "marker_named", "marker_unnamed"]
 
@@ -111,6 +117,8 @@ def save_text_metrics(
     rows_["level"] = "abstract"
     path = ROOT / "data" / "processed" / "benchmark_metrics.parquet"
     rows_.to_parquet(path, index=False)
+    np.savez_compressed(path.with_name("benchmark_embeddings.npz"),
+                        **{k: np.vstack(v) for k, v in embeddings.items()})  # fmt: skip
     return path
 
 
@@ -223,7 +231,13 @@ def main() -> None:
     emb_o = pd.DataFrame(semantic.embed(orig["abstract"].tolist()), index=orig.index)
     emb_x = semantic.embed(out["text"].tolist())
     out["similarity"] = semantic.rowwise_similarity(emb_x, emb_o.loc[out["orig_id"]].to_numpy())
-    save_text_metrics(orig, out, f_orig, f_out)
+    large = semantic.LARGE_EMBEDDING_MODEL  # robustness check (docs/metrics.md §3)
+    embeddings = {
+        "abstract": (emb_o.to_numpy(), emb_x),
+        "abstract_large": (semantic.embed(orig["abstract"].tolist(), large),
+                           semantic.embed(out["text"].tolist(), large)),
+    }  # fmt: skip
+    save_text_metrics(orig, out, f_orig, f_out, embeddings)
     figure = ROOT / "reports" / "figures" / "benchmark_conditions.png"
     fig_conditions(out, f_orig, f_out, models, figure)
 

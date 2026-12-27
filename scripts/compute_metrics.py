@@ -4,7 +4,8 @@
 
 Reads data/processed/<corpus>_corpus.parquet and <corpus>_fulltext.parquet. Writes:
   data/processed/<corpus>_metrics.parquet      one row per paper and text level
-  data/processed/<corpus>_embeddings.npz       unit vectors, one array per level (same order)
+  data/processed/<corpus>_embeddings.npz       unit vectors, one array per level (same order),
+                                               plus abstract_large (Qwen3-Embedding-0.6B)
 If reports/benchmark_markers.csv exists (written by scripts/benchmark_report.py), the
 rate of those benchmark-derived AI words is added as the column derived_marker_rate.
 Figures and tables are made separately by scripts/longitudinal_report.py.
@@ -67,6 +68,9 @@ def main() -> None:
         for idx in table.groupby(["category", "year"]).indices.values():
             table.loc[idx, "knn_similarity"] = semantic.knn_similarity(emb[idx])
         vectors[level] = emb
+        if is_short:  # robustness check with the larger model (docs/metrics.md §3)
+            large = semantic.LARGE_EMBEDDING_MODEL
+            vectors[f"{level}_large"] = semantic.embed(texts.tolist(), large)
         tables.append(table)
 
     out = pd.concat(tables, ignore_index=True)

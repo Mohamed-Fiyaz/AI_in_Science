@@ -35,7 +35,7 @@ All Gemini outputs come from Gemini 3.6 Flash. The first ones were requested und
 **Metrics** (full specification in [`docs/metrics.md`](docs/metrics.md)):
 - **Statistical:** LLM-associated marker words, *is/are* rate, lexical diversity (MATTR, MTLD), divergence of word distributions, excess vocabulary (Kobak et al.).
 - **Linguistic:** sentence length, readability, part-of-speech profile, passive voice, syntactic depth, hedging and boosting, Biber features (participial clauses, agentless passive, phrasal coordination).
-- **Semantic:** sentence-embedding dispersion and Vendi score (are papers converging?), distance to the pre-ChatGPT centroid, sentence-to-sentence coherence, semantic spread, nearest-neighbour similarity, projection onto an "AI direction" learned from the benchmark.
+- **Semantic:** sentence-embedding dispersion and Vendi score (are papers converging?), sentence-to-sentence coherence, semantic spread, nearest-neighbour similarity, projection onto an "AI direction" learned from the benchmark. Abstracts are embedded with two models (MiniLM, Qwen3-Embedding); a semantic result counts only if both agree.
 - **Benchmark only:** content preservation (embedding similarity), edit ratio, number recall.
 - **From metrics to prevalence:** Liang et al.'s maximum-likelihood mixture estimate and a false-positive correction (Rogan–Gladen).
 
@@ -77,6 +77,8 @@ The pilot showed what to change before collecting the full corpus:
 All eight changes are significant after Holm correction; effects are medium in CS, mostly small in biomedicine, where the shift also starts later. Sentence length and the noun/verb ratio did not change significantly. No key metric moved significantly between 2020 and 2022, although passive voice was already drifting down. CS marker words fall back in 2026 while lexical diversity keeps rising, so vocabulary lists alone would suggest a decline. These are changes over time, not an estimate of AI use: that estimate comes from the benchmark calibration ([`reports/calibration.md`](reports/calibration.md)).
 
 ![Yearly mean of six metrics in full papers, 2020–2026](reports/figures/main_yearly_fulltext.png)
+
+**Semantics (abstracts).** After ChatGPT, abstracts move in the direction in which AI editing moves a text (learned from the benchmark pairs, so topic cancels out), in both domains and with both embedding models (Cliff's δ +0.13 to +0.40, Holm p ≤ 0.003). Whether papers of a subdomain become more alike depends on the embedding model, so that is not a robust result. Details: [`reports/main_longitudinal.md`](reports/main_longitudinal.md) §4.
 
 All values, tests and checks: [`reports/main_longitudinal.md`](reports/main_longitudinal.md).
 
